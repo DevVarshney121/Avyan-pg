@@ -1,0 +1,57 @@
+:root{--bg:#faf5ee;--ink:#30231d;--muted:#776455;--accent:#a63f23;--soft:#efe4d6;--line:#e3d5c5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;line-height:1.5}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #b64c2e;outline-offset:3px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 4%;border-bottom:1px solid var(--line)}
+.brand{font-size:28px;font-weight:750;line-height:1.1;display:inline-block;letter-spacing:-.7px}
+.brand span{display:block;color:var(--accent);font-size:11px;letter-spacing:3px;margin-top:5px;font-weight:700}
+nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav a:not(.button){font-weight:600;padding:8px}
+.button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:40px;background:var(--soft);color:var(--accent);padding:13px 26px;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
+.primary{background:var(--accent);color:white}
+.button:hover{filter:brightness(.94)}
+button:disabled{opacity:.65;cursor:wait}
+h1,h2{line-height:1.15;letter-spacing:-.035em}
+h1{font-size:clamp(32px,4vw,54px);margin:0 0 24px}
+h2{font-size:28px;margin:32px 0 18px}
+.auth-screen,.home,.content{max-width:1440px;margin:auto;padding:clamp(24px,4vw,64px) 4%}
+.auth-screen,.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(24px,5vw,80px)}
+.auth-screen{min-height:calc(100vh - 90px)}
+.auth-screen section{max-width:520px;width:100%}
+.room-image{background:#e7c9ba url('/images/residency-room.jpeg') center/cover no-repeat;min-height:420px;border-radius:24px;aspect-ratio:1.25}
+.auth-form{display:grid;gap:18px}
+label{display:grid;gap:6px;font-weight:600}
+input{width:100%;border:1px solid var(--line);background:#fffdf9;color:var(--ink);border-radius:10px;padding:13px 14px;font:inherit}
+input[readonly]{background:var(--soft)}
+.text-link,.error{color:var(--accent)}
+.text-link{font-weight:600}
+.notice,.error{margin:0;padding:12px;border-radius:8px;background:var(--soft)}
+.admin-login{min-height:100vh}
+.admin-login .brand{margin-bottom:36px}
+.content{max-width:1100px}
+.list{margin:22px 0}
+.list>a,.list>div{display:flex;justify-content:space-between;gap:12px;padding:16px 4px;border-bottom:1px solid var(--line);font-weight:650}
+.list span,.muted{color:var(--muted)}
+.facilities,.stats{display:flex;gap:12px;flex-wrap:wrap}
+.facilities span,.stats>div{background:var(--soft);border-radius:16px;padding:18px}
+.hero .actions{margin-top:24px}
+.admin-shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:#f8f8f6;border-right:1px solid var(--line);padding:24px;display:flex;flex-direction:column;align-items:stretch;gap:16px}
+aside form{margin-top:auto}
+.selected{background:var(--soft);color:var(--accent);padding:12px;border-radius:12px;font-weight:700}
+.stats>div{flex:1;min-width:120px}
+.stats p{color:var(--accent);font-size:24px;margin:8px 0}
+@media(max-width:720px){
+.header{padding:14px 5%;gap:12px;flex-wrap:wrap}
+.brand{font-size:23px}
+nav{gap:4px}
+nav .button{padding:8px 16px;min-height:40px}
+.auth-screen,.hero{grid-template-columns:1fr}
+.auth-screen,.home,.content{padding:28px 5%}
+.auth-screen{min-height:auto}
+.room-image{min-height:220px;aspect-ratio:1.5}
+.admin-shell{grid-template-columns:1fr}
+aside{border-right:0;border-bottom:1px solid var(--line);flex-direction:row;align-items:center;flex-wrap:wrap}
+aside form{margin:0}
+}
