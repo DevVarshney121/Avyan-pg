@@ -6,6 +6,7 @@ import { getContent, byKind, findContent } from '@/lib/content'
 import { str, price, type Content } from '@/lib/property-data'
 import { Gallery } from './gallery'
 import { RequestForm } from './request-form'
+import { WebsiteHome, WebsitePageIntro } from './website-home'
 
 const photosOf = (items: Content[]) => byKind(items, 'media').filter(x => str(x, 'type') === 'photo')
 const videosOf = (items: Content[]) => byKind(items, 'media').filter(x => str(x, 'type') === 'video')
@@ -22,7 +23,7 @@ export async function HomePage() {
   const items = await getContent(), contact = byKind(items, 'contact')[0]
   const plans = byKind(items, 'plan'), photos = photosOf(items).map(x => str(x, 'url'))
   const title = str(findContent(items, 'section', 'home-banner'), 'name', 'Alpha 2, Greater Noida')
-  return <main className="site-main home-page">
+  return <><WebsiteHome items={items}/><main className="site-main home-page mobile-home-layout">
     <section className="home-hero">
       <div className="home-info">
         <h1 className="desktop-home-title">{title}</h1>
@@ -51,12 +52,12 @@ export async function HomePage() {
     <div className="mobile-home-actions"><ContactActions items={items}/>
       <div className="quick-links"><Link href="/about">About us</Link><Link href="/plans">Rent plans</Link><Link href="/gallery/videos">Video tours</Link></div>
     </div>
-  </main>
+  </main><SiteFooter/></>
 }
 export async function RoomsPage() {
   const items = await getContent(), photos = photosOf(items)
   const plans = byKind(items, 'plan'), contact = byKind(items,'contact')[0]
-  return <main className="site-main"><h1>Rooms &amp; rent</h1>
+  return <main className="site-main rooms-public-page"><WebsitePageIntro label="Accommodation" title="Rooms & rent" description="Explore sharing options and rent details."/>
     <p className="mobile-room-subtitle">{str(contact,'address').includes('Alpha 2') ? 'Alpha 2, Greater Noida' : str(contact,'city')}　/　Monthly plans</p>
     <div className="mobile-room-list">
       <PictureLink src={str(photos[0],'url')} label="View photos"/>
@@ -68,6 +69,12 @@ export async function RoomsPage() {
       </Link>)}
       <Link className="pill primary" href="/enquiry">Enquire about a room</Link>
     </div>
+    <div className="desktop-room-grid">{byKind(items,'room').map(room => {
+      const plan=plans.find(p => p.slug===str(room,'plan')), cover=str(room,'cover')
+      return <article className="web-room-card" key={room.slug}><Link className="web-room-image" href={'/rooms/'+room.slug}>
+        {cover ? <img src={cover} alt={str(room,'name')} loading="lazy"/> : <span className="web-room-icon"><Icon name="bed"/></span>}</Link>
+        <div className="web-card-body"><h2>{str(room,'name')}</h2><strong className="web-price">{price(plan)}</strong><p>{str(room,'description')}</p>
+          <Link className="pill" href={'/rooms/'+room.slug}>View details <Icon name="chevron"/></Link></div></article>})}</div>
     <div className="split-layout"><PictureLink src={str(photos[0], 'url')}/>
       <div><div className="link-cards">{plans.map(x => <Link href={'/rooms/' + str(x, 'room')} key={x.slug}>
         <div><strong>{str(x, 'cycle') === 'yearly' ? 'Yearly ' + str(x, 'name').toLowerCase() : str(x, 'name')}</strong><small>{price(x)}</small></div><Icon name="chevron"/></Link>)}</div>
@@ -106,7 +113,7 @@ export async function RoomPage({ slug }: { slug: string }) {
 }
 export async function FacilitiesPage() {
   const items = await getContent(), photos = photosOf(items)
-  return <main className="site-main"><h1>Facilities</h1><div className="facilities-layout">
+  return <main className="site-main"><WebsitePageIntro label="Amenities" title="Facilities" description="Explore the facilities at Avyan Residency."/><div className="facilities-layout">
     <div className="photo-strip">{[photos[5], photos[6]].filter(Boolean).map(x => <Picture key={x.slug} src={str(x, 'url')} alt={str(x, 'name')}/>)}</div>
     <div><FacilityGrid items={byKind(items, 'facility')}/><p className="muted">Room electricity is extra on monthly plans.</p>
       <Link className="pill primary" href="/plans">Compare rent plans</Link></div>
@@ -114,7 +121,7 @@ export async function FacilitiesPage() {
 }
 export async function PlansPage() {
   const items = await getContent(), terms = byKind(items, 'terms')[0], plans = byKind(items,'plan')
-  return <main className="site-main"><h1>Rent plans</h1>
+  return <main className="site-main"><WebsitePageIntro label="Accommodation" title="Rent plans" description="Compare monthly and yearly options."/>
     <div className="rent-plan-panels">
       <section><h2>Monthly PG</h2>{plans.filter(p => str(p,'cycle') === 'monthly').map(p => <div className="rent-plan-line" key={p.slug}>
         <span>{str(p,'name')}</span><strong>{price(p,false)}</strong></div>)}
@@ -131,7 +138,7 @@ export async function PlansPage() {
 }
 export async function GalleryPage({ video = false }: { video?: boolean }) {
   const items = await getContent(), photos = photosOf(items), videos = videosOf(items)
-  return <main className="site-main"><div className="title-row"><h1>Inside the PG</h1><div className="tabs">
+  return <main className="site-main"><div className="title-row"><WebsitePageIntro label="Gallery" title="Inside the PG"/><div className="tabs">
     <Link className={'pill ' + (!video ? 'primary' : '')} href="/gallery">Photos ({photos.length})</Link>
     <Link className={'pill ' + (video ? 'primary' : '')} href="/gallery/videos">Videos ({videos.length})</Link>
   </div></div><Gallery items={video ? videos : photos} video={video}/><SiteFooter/></main>
@@ -139,7 +146,7 @@ export async function GalleryPage({ video = false }: { video?: boolean }) {
 export async function LocationPage() {
   const items = await getContent(), contact = byKind(items, 'contact')[0], photos = photosOf(items)
   const pin = str(contact, 'pin'), phone = str(contact, 'phone')
-  return <main className="site-main"><h1>Location &amp; contact</h1><div className="split-layout">
+  return <main className="site-main"><WebsitePageIntro label="Find us" title="Location & contact"/><div className="split-layout">
     <Picture src={str(photos[7], 'url')} alt="Balcony at Avyan Residency"/>
     <div><h2>{str(contact, 'address')}</h2><p>{str(contact, 'city')}</p>
       <div className="contact-actions"><a className="pill primary" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(pin)} target="_blank" rel="noreferrer">Open in Google Maps</a>
@@ -150,14 +157,14 @@ export async function LocationPage() {
 }
 export async function AboutPage() {
   const items = await getContent(), section = findContent(items, 'section', 'about'), photos = photosOf(items)
-  return <main className="site-main"><h1>{str(section, 'name', 'About our PG')}</h1><div className="split-layout">
+  return <main className="site-main"><WebsitePageIntro label="About us" title={str(section, 'name', 'About our PG')}/><div className="split-layout">
     <Picture src={str(photos[0], 'url')} alt="Room at Avyan Residency"/>
     <div><p>{str(section, 'text')}</p><FacilityGrid items={byKind(items, 'facility')}/><ContactActions items={items}/></div>
   </div><SiteFooter/></main>
 }
 export async function FaqPage() {
   const items = await getContent()
-  return <main className="site-main"><h1>Common questions</h1><div className="faq-list">
+  return <main className="site-main"><WebsitePageIntro label="Help" title="Common questions"/><div className="faq-list">
     {byKind(items, 'faq').map(x => <details key={x.slug}><summary>{str(x, 'name')}</summary><p>{str(x, 'text')}</p></details>)}
   </div><SiteFooter/></main>
 }

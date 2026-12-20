@@ -14,6 +14,7 @@ import { editorFields, sectionKinds, sectionLabels } from '@/lib/admin-config'
 import { defaultFields, price, slugify, str, type Content, type ContentKind, type FormField } from '@/lib/property-data'
 import { demoRole, readDemo, writeDemo, type DemoData } from '@/lib/demo-store'
 import { photoPreview } from '@/lib/media-preview'
+import { WebsiteHome, WebsiteFooter } from './website-home'
 
 const ContentEditor = dynamic(() => import('./content-editor').then(m => m.ContentEditor), {
   loading: () => <p role="status">Loading editor…</p>,
@@ -249,7 +250,7 @@ function DemoSite({data,path}:{data:DemoData;path:string[]}) {
   const go=(p='') => '/demo/site'+(p?'/'+p:'')
   const links=[['Home','','home'],['Rooms','rooms','bed'],['Facilities','facilities','list'],['Gallery','gallery','image'],['About','about','list'],['Location','location','pin']]
   let body:React.ReactNode
-  if (!section) body=<main className="site-main home-page"><section className="home-hero"><div className="home-info">
+  if (!section) body=<main className="site-main home-page mobile-home-layout"><section className="home-hero"><div className="home-info">
     <h1 className="desktop-home-title">{str(content.find(x => x.kind==='section' && x.slug==='home-banner'),'name')}</h1>
     <div className="location-line"><Icon name="pin"/><div><h1 className="mobile-home-title">{str(content.find(x => x.kind==='section' && x.slug==='home-banner'),'name')}</h1>
       <p>{str(contact,'address').replace('House 27, G Block, Alpha 2','G Block, House 27')} · 201310</p></div><Link className="pill directions" href={go('location')}>Directions</Link></div>
@@ -294,7 +295,10 @@ function DemoSite({data,path}:{data:DemoData;path:string[]}) {
     <div className="soft-card" key={p.slug}><strong>{str(p,'name')} · {str(p,'cycle')}</strong><p>{price(p)}</p></div>)}</div></main>
   else if (section==='facilities') body=<main className="site-main"><h1>Facilities</h1><div className="facility-grid">{content.filter(x => x.kind==='facility').map(x =>
     <div className="facility-item" key={x.slug}><Icon name={facilityIcon(x.slug)}/>{str(x,'name')}</div>)}</div></main>
-  else if (section==='gallery') body=<main className="site-main"><h1>Inside the PG</h1><div className="gallery-grid">{content.filter(x => x.kind==='media').map(x =>
+  else if (section==='gallery') body=<main className="site-main"><h1>Inside the PG</h1><div className="tabs">
+    <Link className={'pill '+(!slug?'primary':'')} href={go('gallery')}>Photos</Link>
+    <Link className={'pill '+(slug==='videos'?'primary':'')} href={go('gallery/videos')}>Videos</Link></div>
+    <div className="gallery-grid">{content.filter(x => x.kind==='media' && str(x,'type')===(slug==='videos'?'video':'photo')).map(x =>
     str(x,'type')==='video'?<video key={x.slug} controls preload="metadata" src={str(x,'url')} poster={str(x,'poster')}/>:
       <img key={x.slug} src={str(x,'url')} alt={str(x,'name')}/>)}</div></main>
   else if (section==='faq') body=<main className="site-main"><h1>Common questions</h1><div className="faq-list">
@@ -312,13 +316,14 @@ function DemoSite({data,path}:{data:DemoData;path:string[]}) {
   else if (section==='location') body=<main className="site-main"><h1>Location & contact</h1><h2>{str(contact,'address')}</h2>
     <p>{str(contact,'city')}</p><a className="pill" href={'tel:'+str(contact,'phone')}>{str(contact,'phone')}</a></main>
   else {
-    const item=content.find(x => x.kind==='section' && x.slug===section)
+    const item=content.find(x => x.kind==='section' && x.slug===(section==='sections'?slug:section))
     body=<main className="site-main"><h1>{section==='about'?'About our PG':str(item,'name',section)}</h1><p>{str(item,'text')}</p></main>
   }
   return <><header className="site-header"><div className="header-inner"><Link className="brand" href={go()}>{str(settings,'name','Avyan Residency')}
     <span>{str(settings,'category','PG & Hostel')}</span></Link><nav className="desktop-nav">{links.map(([l,h]) => <Link key={l} href={go(h)}>{l}</Link>)}</nav>
     <div className="header-actions">{demoRole()==='admin' && <Link className="pill" href="/demo/admin">Back to admin</Link>}
-      <Link className="pill" href="/demo/account">My account</Link></div></div></header>{body}
+      <Link className="pill" href="/demo/account">My account</Link></div></div></header>
+    {!section && <WebsiteHome items={content} base="/demo/site"/>}{body}<WebsiteFooter items={content} base="/demo/site"/>
     <nav className="mobile-nav">{links.filter(([l]) => ['Home','Rooms','Gallery','Location'].includes(l)).map(([l,h,i]) =>
       <Link key={l} href={go(h)}><span><Icon name={i}/></span>{l}</Link>)}<Link href="/demo/account"><span><Icon name="user"/></span>Account</Link></nav></>
 }

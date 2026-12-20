@@ -4,6 +4,7 @@ import { AuthScreen } from '@/components/auth-screen'
 import { safeDestination } from '@/lib/auth'
 import { RoomsPage, FacilitiesPage, PlansPage, GalleryPage, LocationPage, AboutPage, FaqPage, EnquiryPage } from '@/components/property-pages'
 import { InstallPage, RequestSentPage } from '@/components/utility-pages'
+import { SiteFooter } from '@/components/public-ui'
 export const dynamic = 'force-dynamic'
 export default async function PublicPage({ params, searchParams }: {
   params: Promise<{ flow: string }>; searchParams: Promise<{ next?: string; error?: string; room?: string; type?: string }>
@@ -21,5 +22,5 @@ export default async function PublicPage({ params, searchParams }: {
     visit: <EnquiryPage type="visit" room={query.room}/>, 'request-sent': <RequestSentPage type={query.type}/>, install: <InstallPage/>,
   }
   if (!Object.hasOwn(pages, flow)) notFound()
-  return <><Header/>{pages[flow]}</>
+  return <><Header/>{pages[flow]}{['enquiry','visit','request-sent','install'].includes(flow) && <SiteFooter/>}</>
 }

@@ -8,6 +8,7 @@ import { demoRole } from '@/lib/demo-store'
 const links = [
   ['Home', '/', 'home'], ['Rooms', '/rooms', 'bed'], ['Facilities', '/facilities', 'list'],
   ['Gallery', '/gallery', 'image'], ['About', '/about', 'list'], ['Location', '/location', 'pin'],
+  ['Plans', '/plans', 'bed'], ['FAQ', '/faq', 'chat'],
 ]
 const mobile = [links[0], links[1], links[3], links[5], ['Account', '/account', 'user']]
 export function SiteNavigation({ signedIn, name, category, logo }: { signedIn: boolean; name: string; category: string; logo?:string }) {
@@ -26,7 +27,8 @@ export function SiteNavigation({ signedIn, name, category, logo }: { signedIn: b
         </nav>
         <div className="header-actions">
           <Link className="pill account-pill" href={account}>Account</Link>
-          <Link className="pill primary" href={signedIn ? '/account' : demoUser ? '/demo/account' : '/demo/sign-in'}>{signedIn || demoUser ? 'My account' : 'Sign in'}</Link>
+          <Link className="pill header-signin" href={signedIn ? '/account' : demoUser ? '/demo/account' : '/demo/sign-in'}>{signedIn || demoUser ? 'My account' : 'Sign in'}</Link>
+          <Link className="pill primary header-visit" href="/visit">Plan a visit</Link>
         </div>
       </div>
     </header>

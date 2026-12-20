@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Icon, facilityIcon } from './icon'
 import { byKind, getContent } from '@/lib/content'
 import { str, price, type Content } from '@/lib/property-data'
+import { WebsiteFooter } from './website-home'
 
 export function PageHeading({ title, subtitle, back = '/' }: { title: string; subtitle?: string; back?: string }) {
   return <div className="page-heading">
@@ -32,9 +33,5 @@ export function ContactActions({ items }: { items: Content[] }) {
   </div>
 }
 export async function SiteFooter() {
-  const builtIn = new Set(['home-banner','rooms','plans','gallery','facilities','about','location','faq','forms'])
-  const sections = byKind(await getContent(), 'section').filter(x => !builtIn.has(x.slug))
-  return <footer className="site-footer"><Link href="/about">About us</Link><Link href="/faq">FAQ</Link>
-    {sections.map(x => <Link key={x.slug} href={'/sections/' + x.slug}>{str(x,'name')}</Link>)}
-    <Link href="/install">Install app</Link><Link href="/privacy">Privacy policy</Link></footer>
+  return <WebsiteFooter items={await getContent()}/>
 }
