@@ -19,6 +19,36 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   redirect(safeDestination(form.get('next')))
 }
 
+export async function adminSignIn(_: AuthState, form: FormData): Promise<AuthState> {
+  if (!supabaseConfigured()) return unavailable
+  const username = read(form, 'username')
+  const password = String(form.get('password') ?? '')
+  if (username !== 'Admin@551455' || !password) return { error: 'Invalid username or password.' }
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: 'admin-551455@avyan-residency.invalid', password,
+  })
+  if (error || !data.user) return { error: 'Invalid username or password.' }
+  const membership = await supabase.from('admin_members').select('user_id').eq('user_id', data.user.id).maybeSingle()
+  if (membership.error || !membership.data || !data.user.email_confirmed_at) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return { error: 'Admin access is unavailable.' }
+  }
+  redirect('/admin')
+}
+
+export async function googleSignIn(_: AuthState, form: FormData): Promise<AuthState> {
+  if (!supabaseConfigured()) return unavailable
+  const supabase = await createClient()
+  const next = safeDestination(form.get('next'))
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: siteUrl() + '/auth/callback?next=' + encodeURIComponent(next) },
+  })
+  if (error || !data.url) return { error: 'Google sign-in is currently unavailable. Please try email sign-in.' }
+  redirect(data.url)
+}
+
 export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
   if (!supabaseConfigured()) return unavailable
   const fullName = read(form, 'fullName')
@@ -32,7 +62,11 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
     email, password,
     options: { data: { full_name: fullName }, emailRedirectTo: siteUrl() + '/auth/callback?next=/account' },
   })
-  if (error) return { error: 'Could not create the account. Check your details and try again.' }
+  if (error) {
+    if (error.status === 429) return { error: 'Email sending limit reached. Please try again later.' }
+    if (error.code === 'email_address_not_authorized') return { error: 'Email confirmation is temporarily unavailable. Please contact the property administrator.' }
+    return { error: 'Could not create the account. Check your details and try again.' }
+  }
   if (data.session) redirect('/account')
   return { message: 'Check your email for a confirmation link to finish creating your account.' }
 }

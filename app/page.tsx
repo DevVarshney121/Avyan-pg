@@ -10,9 +10,10 @@ export default function Home() {
           <div>Double sharing <span>₹15,000–16,000 / month</span></div>
           <div>Triple sharing <span>₹13,500–14,000 / month</span></div>
           <div>Yearly double <span>₹1,80,000 / year</span></div>
+          <div>Yearly triple <span>₹1,62,000–1,68,000 / year</span></div>
         </div>
         <div className="actions"><Link className="button primary" href="/account">My account</Link>
-          <Link className="button" href="/admin/sign-in">Admin sign in</Link></div>
+          <Link className="button" href="/sign-in">Sign in</Link></div>
       </div>
       <div className="room-image" role="img" aria-label="Room at Avyan Residency" />
     </section>

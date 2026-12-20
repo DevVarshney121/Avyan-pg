@@ -9,5 +9,5 @@ export default async function AuthPage({ params, searchParams }: {
   const query = await searchParams
   if (flow !== 'sign-in' && flow !== 'create-account' && flow !== 'reset-password') notFound()
   return <AuthScreen mode={flow} next={flow === 'sign-in' ? safeDestination(query.next) : undefined}
-    invalidLink={query.error === 'invalid-link'} />
+    invalidLink={query.error === 'invalid-link'} oauthError={query.error === 'oauth'} />
 }

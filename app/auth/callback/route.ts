@@ -5,6 +5,9 @@ import { safeDestination, siteUrl } from '@/lib/auth'
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code')
   const next = request.nextUrl.searchParams.get('next')
+  if (request.nextUrl.searchParams.has('error')) {
+    return NextResponse.redirect(new URL('/sign-in?error=oauth', siteUrl()))
+  }
   if (code && supabaseConfigured()) {
     const supabase = await createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)

@@ -21,6 +21,9 @@ h2{font-size:28px;margin:32px 0 18px}
 .auth-screen section{max-width:520px;width:100%}
 .room-image{background:#e7c9ba url('/images/residency-room.jpeg') center/cover no-repeat;min-height:420px;border-radius:24px;aspect-ratio:1.25}
 .auth-form{display:grid;gap:18px}
+.google-form{display:grid;gap:10px;margin-top:18px}
+.google-button{background:#fffdf9;border:1px solid var(--line);color:var(--ink);gap:10px}
+.google-mark{font-weight:800;color:#4285f4;font-size:20px;line-height:1}
 label{display:grid;gap:6px;font-weight:600}
 input{width:100%;border:1px solid var(--line);background:#fffdf9;color:var(--ink);border-radius:10px;padding:13px 14px;font:inherit}
 input[readonly]{background:var(--soft)}

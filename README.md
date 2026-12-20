@@ -21,6 +21,14 @@ Use Node.js 20.9 or later. Use the Supabase publishable key. Never put a secret 
 
 The server validates users with Supabase Auth. The admin page also checks a confirmed email and a membership in `admin_members`. Row level security allows members to read only their own membership. The app exposes no membership write endpoint.
 
+The public home is available without signing in. Admin sign-in is available directly at `/admin/sign-in` and uses the configured admin username. The username maps to a dedicated Supabase Auth identity in the server action. Change that mapping and provision the corresponding confirmed Auth user and membership when rotating the identity.
+
+## Google and email delivery
+
+For Google sign-in, create a Web application OAuth client in Google Auth Platform. Add the app origin as an authorized JavaScript origin and the Supabase project's `/auth/v1/callback` URL as an authorized redirect URI. Enter the client ID and secret under Supabase Authentication → Sign In / Providers → Google. Allow the app's `/auth/callback**` URL in Supabase URL Configuration.
+
+For public email registration and password recovery, configure a custom SMTP provider in Supabase Authentication → SMTP Settings. The built-in email service has a low rate limit and restricts recipients to organization members. Keep email confirmation enabled.
+
 ## Grant admin access
 
 After the intended user has registered and confirmed their email, a trusted database operator can run the following in the SQL Editor, replacing the email.
