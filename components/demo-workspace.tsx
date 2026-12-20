@@ -15,6 +15,7 @@ import { defaultFields, price, slugify, str, type Content, type ContentKind, typ
 import { demoRole, readDemo, writeDemo, type DemoData } from '@/lib/demo-store'
 import { photoPreview } from '@/lib/media-preview'
 import { WebsiteHome, WebsiteFooter } from './website-home'
+import { Gallery } from './gallery'
 
 const ContentEditor = dynamic(() => import('./content-editor').then(m => m.ContentEditor), {
   loading: () => <p role="status">Loading editor…</p>,
@@ -296,11 +297,10 @@ function DemoSite({data,path}:{data:DemoData;path:string[]}) {
   else if (section==='facilities') body=<main className="site-main"><h1>Facilities</h1><div className="facility-grid">{content.filter(x => x.kind==='facility').map(x =>
     <div className="facility-item" key={x.slug}><Icon name={facilityIcon(x.slug)}/>{str(x,'name')}</div>)}</div></main>
   else if (section==='gallery') body=<main className="site-main"><h1>Inside the PG</h1><div className="tabs">
-    <Link className={'pill '+(!slug?'primary':'')} href={go('gallery')}>Photos</Link>
+    <Link className={'pill '+(slug!=='videos'?'primary':'')} href={go('gallery')}>Photos</Link>
     <Link className={'pill '+(slug==='videos'?'primary':'')} href={go('gallery/videos')}>Videos</Link></div>
-    <div className="gallery-grid">{content.filter(x => x.kind==='media' && str(x,'type')===(slug==='videos'?'video':'photo')).map(x =>
-    str(x,'type')==='video'?<video key={x.slug} controls preload="metadata" src={str(x,'url')} poster={str(x,'poster')}/>:
-      <img key={x.slug} src={str(x,'url')} alt={str(x,'name')}/>)}</div></main>
+    <Gallery key={(slug==='videos'?'video':'photo')+(path[3]||'')} items={content.filter(x => x.kind==='media' && str(x,'type')===(slug==='videos'?'video':'photo'))}
+      video={slug==='videos'} rooms={rooms} initialItem={path[3]}/></main>
   else if (section==='faq') body=<main className="site-main"><h1>Common questions</h1><div className="faq-list">
     {content.filter(x => x.kind==='faq').map(x => <details key={x.slug}><summary>{str(x,'name')}</summary><p>{str(x,'text')}</p></details>)}</div></main>
   else if (section==='forms') body=<main className="site-main"><h1>Forms</h1><div className="link-cards">
@@ -315,6 +315,12 @@ function DemoSite({data,path}:{data:DemoData;path:string[]}) {
           <Link className="pill" href={go('plans')}>Rent plans</Link></div></div></div></main>
   else if (section==='location') body=<main className="site-main"><h1>Location & contact</h1><h2>{str(contact,'address')}</h2>
     <p>{str(contact,'city')}</p><a className="pill" href={'tel:'+str(contact,'phone')}>{str(contact,'phone')}</a></main>
+  else if (section==='contact') body=<main className="site-main contact-public-page"><h1>Contact Avyan</h1>
+    <div className="contact-options"><a className="contact-option" href={'tel:'+str(contact,'phone')}><Icon name="chat"/><strong>Call us</strong><span>{str(contact,'phone')}</span></a>
+      <a className="contact-option" href={'https://wa.me/91'+str(contact,'phone').replace(/\D/g,'')} target="_blank" rel="noreferrer"><Icon name="chat"/><strong>WhatsApp</strong></a>
+      <Link className="contact-option" href={go('location')}><Icon name="pin"/><strong>Location</strong><span>{str(contact,'city')}</span></Link></div>
+    <div className="contact-actions"><Link className="pill primary" href="/demo/request/enquiry">Room enquiry</Link>
+      <Link className="pill" href="/demo/request/visit">Plan a visit</Link></div></main>
   else {
     const item=content.find(x => x.kind==='section' && x.slug===(section==='sections'?slug:section))
     body=<main className="site-main"><h1>{section==='about'?'About our PG':str(item,'name',section)}</h1><p>{str(item,'text')}</p></main>

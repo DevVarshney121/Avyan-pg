@@ -9,6 +9,9 @@ const request = (base:string, type:'visit'|'enquiry') => base ? '/demo/request/'
 
 export function WebsiteHome({items, base = ''}:{items:Content[];base?:string}) {
   const photos=select(items,'media').filter(x => str(x,'type')==='photo')
+  const videos=select(items,'media').filter(x => str(x,'type')==='video')
+  const mediaPage=(type:'photo'|'video', slug:string) => base ? page(base,'gallery/'+(type==='video'?'videos':'photos')+'/'+slug) :
+    (type==='video'?'/gallery/videos':'/gallery')+'?item='+encodeURIComponent(slug)
   const rooms=select(items,'room'), plans=select(items,'plan'), facilities=select(items,'facility')
   const sections=select(items,'section'), faq=select(items,'faq'), contact=select(items,'contact')[0]
   const heading=(slug:string, fallback:string) => str(sections.find(x => x.slug===slug),'name',fallback)
@@ -50,10 +53,15 @@ export function WebsiteHome({items, base = ''}:{items:Content[];base?:string}) {
       <section className="web-section" id="gallery"><div className="web-section-heading"><div><span className="web-eyebrow">Gallery</span>
         <h2>See the property</h2><p>Photos and video tours of Avyan Residency.</p></div>
         <Link className="web-text-link" href={page(base,'gallery')}>View gallery <Icon name="chevron"/></Link></div>
-        <div className="web-gallery-strip">{photos.slice(0,5).map(x => <Link href={page(base,'gallery')} key={x.slug}>
+        <div className="web-gallery-strip">{photos.slice(0,5).map(x => <Link href={mediaPage('photo',x.slug)} key={x.slug}>
           <img src={photoPreview(str(x,'url'))} alt={str(x,'name')} loading="lazy" decoding="async"/></Link>)}</div>
         <Link className="web-text-link" href={page(base,'gallery/videos')}>Watch video tours <Icon name="chevron"/></Link>
       </section>
+      {videos.some(x => str(x,'poster')) && <section className="web-section"><div className="web-section-heading"><div><span className="web-eyebrow">Video tours</span>
+        <h2>Walk through Avyan</h2></div><Link className="web-text-link" href={page(base,'gallery/videos')}>All videos <Icon name="chevron"/></Link></div>
+        <div className="web-video-grid">{videos.filter(x => str(x,'poster')).slice(0,3).map(x => <Link href={mediaPage('video',x.slug)} key={x.slug}>
+          <div><img src={str(x,'poster')} alt="" loading="lazy" decoding="async"/><span aria-hidden="true">▶</span></div><strong>{str(x,'name')}</strong></Link>)}</div>
+      </section>}
       {facilities.some(x => x.slug==='3-meals-a-day') && <section className="web-section web-feature-split web-dining">
         <div><span className="web-eyebrow">Dining</span><h2>Food &amp; dining</h2><p>{str(facilities.find(x => x.slug==='3-meals-a-day'),'name')}</p>
           <Link className="pill" href={page(base,'facilities')}>Explore facilities <Icon name="chevron"/></Link></div>
@@ -91,7 +99,7 @@ export function WebsitePageIntro({label,title,description}:{label:string;title:s
 export function WebsiteFooter({items,base = ''}:{items:Content[];base?:string}) {
   const settings=select(items,'settings')[0], contact=select(items,'contact')[0], phone=str(contact,'phone').replace(/\D/g,'')
   const extra=select(items,'section').filter(x => !['home-banner','rooms','plans','gallery','facilities','about','location','faq','forms'].includes(x.slug))
-  const links=[['Home',''],['Rooms','rooms'],['Rent plans','plans'],['Facilities','facilities'],['Gallery','gallery'],['About','about'],['FAQ','faq'],['Location','location']]
+  const links=[['Home',''],['Rooms','rooms'],['Rent plans','plans'],['Facilities','facilities'],['Gallery','gallery'],['About','about'],['FAQ','faq'],['Location','location'],['Contact','contact']]
   return <footer className="website-footer"><div className="web-container"><div className="footer-columns">
     <div><Link className="footer-brand" href={page(base)}>{str(settings,'name','Avyan Residency')}</Link>
       <p>{str(settings,'category','PG & Hostel')}</p><p>{str(contact,'address')}<br/>{str(contact,'city')}</p></div>

@@ -7,6 +7,7 @@ import { str, price, type Content } from '@/lib/property-data'
 import { Gallery } from './gallery'
 import { RequestForm } from './request-form'
 import { WebsiteHome, WebsitePageIntro } from './website-home'
+import { RoomExplorer } from './room-explorer'
 
 const photosOf = (items: Content[]) => byKind(items, 'media').filter(x => str(x, 'type') === 'photo')
 const videosOf = (items: Content[]) => byKind(items, 'media').filter(x => str(x, 'type') === 'video')
@@ -69,12 +70,7 @@ export async function RoomsPage() {
       </Link>)}
       <Link className="pill primary" href="/enquiry">Enquire about a room</Link>
     </div>
-    <div className="desktop-room-grid">{byKind(items,'room').map(room => {
-      const plan=plans.find(p => p.slug===str(room,'plan')), cover=str(room,'cover')
-      return <article className="web-room-card" key={room.slug}><Link className="web-room-image" href={'/rooms/'+room.slug}>
-        {cover ? <img src={cover} alt={str(room,'name')} loading="lazy"/> : <span className="web-room-icon"><Icon name="bed"/></span>}</Link>
-        <div className="web-card-body"><h2>{str(room,'name')}</h2><strong className="web-price">{price(plan)}</strong><p>{str(room,'description')}</p>
-          <Link className="pill" href={'/rooms/'+room.slug}>View details <Icon name="chevron"/></Link></div></article>})}</div>
+    <RoomExplorer rooms={byKind(items,'room')} plans={plans}/>
     <div className="split-layout"><PictureLink src={str(photos[0], 'url')}/>
       <div><div className="link-cards">{plans.map(x => <Link href={'/rooms/' + str(x, 'room')} key={x.slug}>
         <div><strong>{str(x, 'cycle') === 'yearly' ? 'Yearly ' + str(x, 'name').toLowerCase() : str(x, 'name')}</strong><small>{price(x)}</small></div><Icon name="chevron"/></Link>)}</div>
@@ -136,12 +132,12 @@ export async function PlansPage() {
       <Link className="pill" href="/rooms">Compare rooms</Link></div><SiteFooter/>
   </main>
 }
-export async function GalleryPage({ video = false }: { video?: boolean }) {
+export async function GalleryPage({ video = false, initialItem }: { video?: boolean; initialItem?: string }) {
   const items = await getContent(), photos = photosOf(items), videos = videosOf(items)
   return <main className="site-main"><div className="title-row"><WebsitePageIntro label="Gallery" title="Inside the PG"/><div className="tabs">
     <Link className={'pill ' + (!video ? 'primary' : '')} href="/gallery">Photos ({photos.length})</Link>
     <Link className={'pill ' + (video ? 'primary' : '')} href="/gallery/videos">Videos ({videos.length})</Link>
-  </div></div><Gallery items={video ? videos : photos} video={video}/><SiteFooter/></main>
+  </div></div><Gallery key={(video?'video':'photo')+(initialItem||'')} items={video ? videos : photos} video={video} rooms={byKind(items,'room')} initialItem={initialItem}/><SiteFooter/></main>
 }
 export async function LocationPage() {
   const items = await getContent(), contact = byKind(items, 'contact')[0], photos = photosOf(items)
@@ -167,6 +163,25 @@ export async function FaqPage() {
   return <main className="site-main"><WebsitePageIntro label="Help" title="Common questions"/><div className="faq-list">
     {byKind(items, 'faq').map(x => <details key={x.slug}><summary>{str(x, 'name')}</summary><p>{str(x, 'text')}</p></details>)}
   </div><SiteFooter/></main>
+}
+export async function ContactPage() {
+  const items=await getContent(), contact=byKind(items,'contact')[0], phone=str(contact,'phone').replace(/\D/g,''),
+    second=str(contact,'secondPhone').replace(/\D/g,'')
+  const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(str(contact,'pin') || str(contact,'address'))
+  return <main className="site-main contact-public-page"><WebsitePageIntro label="Get in touch" title="Contact Avyan" description="Ask about rooms, rent or a visit to the PG."/>
+    <div className="contact-options">
+      {phone && <a className="contact-option" href={'tel:+91'+phone}><Icon name="chat"/><strong>Call us</strong><span>+91 {phone}</span></a>}
+      {phone && <a className="contact-option" href={'https://wa.me/91'+phone} target="_blank" rel="noreferrer"><Icon name="chat"/><strong>WhatsApp</strong><span>Message Avyan ↗</span></a>}
+      <a className="contact-option" href={maps} target="_blank" rel="noreferrer"><Icon name="pin"/><strong>Directions</strong><span>{str(contact,'city')} ↗</span></a>
+    </div>
+    <section className="contact-request-panel"><div><h2>Send a request</h2><p>Share your room requirements or choose a preferred visit date.</p></div>
+      <div className="contact-actions"><Link className="pill primary" href="/enquiry">Room enquiry</Link><Link className="pill" href="/visit">Plan a visit</Link></div></section>
+    <section className="contact-address"><h2>Visit us</h2><p>{str(contact,'address')}<br/>{str(contact,'city')}</p>
+      {second && <a className="web-text-link" href={'tel:+91'+second}>Call +91 {second}</a>}
+      <Link className="pill" href="/location">Location details</Link></section>
+    <section className="contact-address"><h2>Common questions</h2><div className="faq-list">{byKind(items,'faq').slice(0,4).map(x =>
+      <details key={x.slug}><summary>{str(x,'name')}</summary><p>{str(x,'text')}</p></details>)}</div></section>
+    <SiteFooter/></main>
 }
 export async function EnquiryPage({ type, room }: { type: 'enquiry' | 'visit'; room?: string }) {
   const items = await getContent(), form = findContent(items, 'form', type)

@@ -8,7 +8,7 @@ import { demoRole } from '@/lib/demo-store'
 const links = [
   ['Home', '/', 'home'], ['Rooms', '/rooms', 'bed'], ['Facilities', '/facilities', 'list'],
   ['Gallery', '/gallery', 'image'], ['About', '/about', 'list'], ['Location', '/location', 'pin'],
-  ['Plans', '/plans', 'bed'], ['FAQ', '/faq', 'chat'],
+  ['Plans', '/plans', 'bed'], ['FAQ', '/faq', 'chat'], ['Contact', '/contact', 'chat'],
 ]
 const mobile = [links[0], links[1], links[3], links[5], ['Account', '/account', 'user']]
 export function SiteNavigation({ signedIn, name, category, logo }: { signedIn: boolean; name: string; category: string; logo?:string }) {
