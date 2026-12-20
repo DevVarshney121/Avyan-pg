@@ -1,13 +1,12 @@
-export const dynamic = 'force-dynamic'
-
-import Link from 'next/link'
 import { Header } from '@/components/header'
+import { AccountRequestsView } from '@/components/account-views'
 import { requireUser } from '@/lib/auth'
 
-export default async function RequestsPage() {
-  await requireUser('/account/requests')
-  return <><Header /><main className="content"><h1>My requests</h1>
-    <p>Request history will appear here when request storage is connected.</p>
-    <Link className="button" href="/account">Back to account</Link>
-  </main></>
+export const dynamic = 'force-dynamic'
+export default async function RequestsPage({ searchParams }: { searchParams:Promise<{type?:string}> }) {
+  const { supabase, user } = await requireUser('/account/requests')
+  const type = (await searchParams).type === 'visit' ? 'visit' : 'enquiry'
+  const { data, error } = await supabase.from('property_requests').select('id,status,created_at')
+    .eq('user_id',user.id).eq('type',type).order('created_at',{ascending:false})
+  return <><Header/><AccountRequestsView type={type} rows={data || []} error={!!error}/></>
 }

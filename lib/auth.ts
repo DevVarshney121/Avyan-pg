@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient, supabaseConfigured } from '@/lib/supabase/server'
 
 export async function requireUser(destination: '/account' | '/account/profile' | '/account/requests' | '/admin') {
-  const login = destination === '/admin' ? '/admin/sign-in' : '/sign-in'
+  const login = destination === '/admin' ? '/admin/login' : '/sign-in'
   if (!supabaseConfigured()) redirect(login + '?next=' + encodeURIComponent(destination))
   const supabase = await createClient()
   // getUser validates the session with the Auth server.

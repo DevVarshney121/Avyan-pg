@@ -1,30 +1,20 @@
-import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { createClient, supabaseConfigured } from '@/lib/supabase/server'
+import { getContent, findContent } from '@/lib/content'
+import { str } from '@/lib/property-data'
+import { SiteNavigation } from './site-navigation'
 
 export async function Header() {
   let signedIn = false
   const store = await cookies()
-  if (supabaseConfigured()) {
-    if (store.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) {
-      try {
-        const supabase = await createClient()
-        const { data, error } = await supabase.auth.getUser()
-        signedIn = !error && !!data.user
-      } catch {
-        // Public pages remain available if Auth is temporarily unreachable.
-      }
-    }
+  if (supabaseConfigured() && store.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) {
+    try {
+      const db = await createClient()
+      const { data, error } = await db.auth.getUser()
+      signedIn = !error && !!data.user
+    } catch {}
   }
-  return <header className="header">
-    <Link href="/" className="brand">Avyan Residency<span>PG &amp; HOSTEL</span></Link>
-    <nav aria-label="Main navigation">
-      <Link href="/">Home</Link>
-      <Link href="/#rooms">Rooms &amp; rates</Link>
-      <Link href="/#facilities">Facilities</Link>
-      {signedIn
-        ? <Link href="/account" className="button primary">My account</Link>
-        : <Link href="/sign-in" className="button primary">Sign in</Link>}
-    </nav>
-  </header>
+  const settings = findContent(await getContent(), 'settings', 'property')
+  return <SiteNavigation signedIn={signedIn} name={str(settings, 'name', 'Avyan Residency')} category={str(settings, 'category', 'PG & Hostel')}
+    logo={str(settings,'logo')}/>
 }

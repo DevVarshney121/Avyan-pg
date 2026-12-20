@@ -29,7 +29,7 @@ export function AuthForm({ mode, next, fullName = '', phone = '', email = '', in
       <input name="phone" type="tel" autoComplete="tel" maxLength={30} defaultValue={phone} placeholder="+91" />
     </label>}
     {mode === 'admin-sign-in' && <label>Username
-      <input name="username" autoComplete="username" required />
+      <input name="username" autoComplete="username" placeholder="Admin username" required />
     </label>}
     {mode !== 'update-password' && mode !== 'admin-sign-in' && <label>Email
       <input name="email" type="email" autoComplete="email" required defaultValue={email} readOnly={mode === 'profile'} />
@@ -49,6 +49,7 @@ export function AuthForm({ mode, next, fullName = '', phone = '', email = '', in
       {mode === 'sign-in' && <Link className="button" href="/create-account">Create account</Link>}
       {['create-account', 'reset-password'].includes(mode) && <Link className="button" href="/sign-in">Sign in</Link>}
       {mode === 'profile' && <Link className="button" href="/account">Cancel</Link>}
+      {mode === 'profile' && <Link className="button" href="/reset-password">Reset password</Link>}
     </div>
     {mode === 'sign-in' && <Link className="text-link" href="/reset-password">Forgot password?</Link>}
   </form>

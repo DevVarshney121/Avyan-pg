@@ -19,3 +19,14 @@ export function isSupabaseConfigured(url: string | undefined, key: string | unde
     return false
   }
 }
+
+// Only publishable and legacy anon keys may be sent to the browser.
+export function isPublicSupabaseKey(key: string | undefined) {
+  if (!key) return false
+  if (key.startsWith('sb_publishable_')) return true
+  try {
+    return JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role === 'anon'
+  } catch {
+    return false
+  }
+}

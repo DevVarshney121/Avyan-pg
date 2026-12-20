@@ -1,5 +1,5 @@
-import { AuthScreen } from '@/components/auth-screen'
+import { DemoSignIn } from '@/components/demo-sign-in'
 
 export default function AdminSignIn() {
-  return <AuthScreen mode="admin-sign-in" />
+  return <DemoSignIn role="admin" />
 }

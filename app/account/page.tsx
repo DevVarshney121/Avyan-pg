@@ -1,19 +1,10 @@
-export const dynamic = 'force-dynamic'
-
-import Link from 'next/link'
 import { Header } from '@/components/header'
-import { signOut } from '@/app/auth/actions'
+import { AccountView } from '@/components/account-views'
 import { requireUser } from '@/lib/auth'
+import { getContent } from '@/lib/content'
 
+export const dynamic = 'force-dynamic'
 export default async function AccountPage() {
-  const { user } = await requireUser('/account')
-  return <><Header /><main className="content">
-    <h1>My account</h1>
-    <p>Signed in as {user.email}</p>
-    <div className="list">
-      <Link href="/account/profile">Profile <span>›</span></Link>
-      <Link href="/account/requests">My requests <span>›</span></Link>
-    </div>
-    <form action={signOut}><button className="button">Sign out</button></form>
-  </main></>
+  await requireUser('/account')
+  return <><Header/><AccountView content={await getContent()}/></>
 }

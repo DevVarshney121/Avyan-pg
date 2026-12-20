@@ -1,49 +1,34 @@
-# Avyan Residency authentication
+# Avyan Residency
 
-A Next.js App Router scaffold for customer and administrator sign-in using Supabase Auth. The workspace started empty. The public home and account screens follow the supplied references. Property management and request storage remain to be connected.
+Next.js, TypeScript, Tailwind CSS and Supabase property website and administration panel. The supplied reference PDFs and original media informed the layouts. The 126-page reference checklist is in [docs/screens.md](docs/screens.md).
 
-## Setup
+## Local preview
 
-1. Create or select a Supabase project and copy its Project URL and publishable key.
-2. Copy `.env.example` to `.env.local` and replace the values. Set `SITE_URL` to the exact origin of the deployed app in production. Configure these values before building.
-3. In Supabase Authentication → URL Configuration, set the Site URL and allow the app's `/auth/callback` redirect URLs. For local development allow `http://localhost:3000/auth/callback**`. Add the equivalent production origin and callback path. Enable email/password authentication and email confirmation.
-4. Apply the SQL in `supabase/migrations/20261220090701_admin_membership.sql` using the SQL Editor, or link your project with the Supabase CLI and run `supabase db push`.
-5. Run `npm ci`, then `npm run dev`. Open http://localhost:3000.
+Use Node.js 20.9 or later. Run `npm ci --ignore-scripts`, then `npm run dev`.
 
-Use Node.js 20.9 or later. Use the Supabase publishable key. Never put a secret or service-role key in the app's environment. The older `NEXT_PUBLIC_` variable names remain supported as fallbacks.
+- Public website at [http://localhost:3000](http://localhost:3000)
+- Admin UI preview at [http://localhost:3000/preview/admin](http://localhost:3000/preview/admin)
+- Account UI preview at [http://localhost:3000/preview/account](http://localhost:3000/preview/account)
 
-## Routes
+If the default port is occupied, use the port printed by Next.js. The preview routes are available only in development on localhost. They show reference content and do not save changes. The real admin routes remain protected.
 
-- `/sign-in`, `/create-account`, `/reset-password` provide customer authentication.
-- `/account`, `/account/profile`, `/account/requests` require a verified session.
-- `/admin/sign-in` and `/admin` provide admin sign-in and a protected overview.
-- `/auth/callback` exchanges the confirmation or recovery code for a session. The recovery flow opens `/reset-password/update`.
+## Demo panels
 
-The server validates users with Supabase Auth. The admin page also checks a confirmed email and a membership in `admin_members`. Row level security allows members to read only their own membership. The app exposes no membership write endpoint.
+- User sign-in and registration are at `/demo/sign-in` and `/demo/signup`.
+- Admin demo sign-in is at `/admin/sign-in`. Enter any username and password for the demo.
+- The admin panel opens at `/demo/admin`. Use **View demo website** to see changes at `/demo/site`.
+- Demo content, requests and profile details are stored in the current browser. Passwords are never stored. Demo sign-in does not grant access to Supabase or the protected admin panel.
+- Demo media uploads use browser storage and are limited to 2 MB per file. Browser storage limits apply. Real uploads use Supabase Storage.
+- The protected Supabase admin sign-in remains available at `/admin/login`. Customer Supabase sign-in is at `/sign-in`.
 
-Public visitors can browse the home page, room rates and facilities without signing in. The header shows Sign in for visitors and My account for signed-in users. Admin sign-in is available directly at `/admin/sign-in` and uses the configured admin username. The username maps to a dedicated Supabase Auth identity in the server action. Change that mapping and provision the corresponding confirmed Auth user and membership when rotating the identity.
+## Supabase setup
 
-## Google sign-in
+Copy `.env.example` to `.env.local` and set the project URL, publishable key and site origin. Keep secret and service-role keys out of the application environment. Apply the SQL migrations in `supabase/migrations` in filename order to the intended project. The migrations create content, request, profile, traffic and media storage policies.
 
-Create a Google Auth Platform Web application OAuth client. Set the authorized JavaScript origin to the app origin and the redirect URI to the Supabase project's `/auth/v1/callback` URL. Enter the client ID and secret in Supabase Authentication → Sign In / Providers → Google. The app's `/auth/callback**` URL must be allowed in Supabase URL Configuration. The button reports when Google is unavailable until the provider is configured.
+The admin sign-in route is `/admin/sign-in`. Its username mapping is in `app/auth/actions.ts`. Provision the corresponding confirmed Supabase Auth user and grant its UUID membership in `public.admin_members` using a trusted database operator. Admin access also requires the membership check and database policies. The password is managed by Supabase Auth.
 
-## Email delivery
-
-For public email registration and password recovery, configure a custom SMTP provider in Supabase Authentication → SMTP Settings. The built-in email service has a low rate limit and restricts recipients to organization members. Keep email confirmation enabled.
-
-## Grant admin access
-
-After the intended user has registered and confirmed their email, a trusted database operator can run the following in the SQL Editor, replacing the email.
-
-```sql
-insert into public.admin_members (user_id)
-select id from auth.users
-where email = 'admin@example.com' and email_confirmed_at is not null
-on conflict do nothing;
-```
-
-To revoke access, delete the relevant membership in the SQL Editor. Protect future admin data with database policies as well as server-side checks. Do not use user-editable metadata for authorization.
+For customer authentication, configure the site origin and `/auth/callback` redirect in Supabase. Google login requires a Google OAuth client configured in Supabase. Email confirmation and recovery require a working email sender. These live settings have not been applied or tested in this workspace.
 
 ## Verification
 
-Run `npm run typecheck` and `npm run build`. With a configured project, verify signup and email confirmation, sign-in, password reset, profile updates, sign-out, and access to `/admin` with both a member and a non-member. Email links using PKCE should be opened in the browser that initiated the flow. The request history and admin statistics are placeholders until the corresponding data features are connected.
+Run `npm run typecheck` and `npm run build`. The checklist records reference review and remaining visual and backend testing. Live CRUD, email, Google login and admin authentication require a configured Supabase project. Vercel deployment requires the same environment variables and the intended production origin.
