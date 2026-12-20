@@ -1,5 +1,5 @@
 'use client'
-import Link from 'next/link'
+import { DemoLink as Link } from './demo-link'
 import { useState } from 'react'
 
 export function PhotoDeck({ photos, galleryHref = '/gallery' }: { photos: string[]; galleryHref?:string }) {

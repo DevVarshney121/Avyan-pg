@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { adminSections } from '@/lib/admin-config'
 import { signOut } from '@/app/auth/actions'
 import { Icon } from './icon'
+import { DemoLink } from './demo-link'
 
 export function AdminShell({ children, currentPath }: { children: React.ReactNode; currentPath?:string }) {
   const mode = useAdminMode(), router = useRouter()
@@ -23,7 +24,7 @@ export function AdminShell({ children, currentPath }: { children: React.ReactNod
     <div className="admin-mobile-header"><Link href="/admin" className="brand">Avyan Residency<span>ADMIN</span></Link>
       <button className="pill" onClick={() => setMenu(!menu)} aria-expanded={menu}>{menu ? 'Close' : 'Menu'}</button></div>
     <main className="admin-main">{mode === 'demo' && <div className="demo-toolbar"><span>Demo workspace · saved in this browser</span>
-      <a href="/demo/site" target="_blank" rel="noreferrer">View demo website ↗</a></div>}{children}</main>
+      <DemoLink href="/demo/site">View demo website →</DemoLink></div>}{children}</main>
     <nav className="admin-bottom" aria-label="Admin quick navigation">
       {[[ 'Home','/admin','home'],['Rooms','/admin/rooms','bed'],['Inbox','/admin/enquiries','chat'],['Visitors','/admin/visitors','chart']].map(([label,href,icon]) =>
         <Link key={href} href={href} className={active(href) ? 'active' : ''}><Icon name={icon}/>{label}</Link>)}

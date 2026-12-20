@@ -7,6 +7,9 @@ export async function proxy(request: NextRequest) {
   if (!isSupabaseConfigured(url, key) || !url || !key) {
     return NextResponse.next()
   }
+  // Anonymous browsing has no session to refresh. Protected routes still
+  // validate authentication independently on the server.
+  if (!request.cookies.getAll().some(({name}) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) return NextResponse.next()
   let response = NextResponse.next({ request })
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -29,5 +32,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|.*\\.(?:svg|png|jpg|jpeg|webp)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|images/|demo(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|webp|mp4)$).*)'],
 }

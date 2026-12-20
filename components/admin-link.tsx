@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { createContext, useContext, useState, type ReactNode } from 'react'
+import { DemoLink } from './demo-link'
 
 const PreviewContext = createContext<'none'|'preview'|'demo'>('none')
 export const useAdminMode = () => useContext(PreviewContext)
@@ -13,6 +14,7 @@ export function AdminLink({ href, children, className, onClick }: {
   const preview = useContext(PreviewContext)
   const target = preview !== 'none' && (href === '/admin' || href.startsWith('/admin/')) ?
     (preview === 'demo' ? '/demo' : '/preview') + href : href
+  if (preview === 'demo') return <DemoLink href={target} className={className} onClick={onClick}>{children}</DemoLink>
   return <Link href={target} className={className} onClick={onClick}>{children}</Link>
 }
 export function AdminPreview({ children }: { children:ReactNode }) {

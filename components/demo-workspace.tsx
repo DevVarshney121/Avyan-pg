@@ -1,19 +1,23 @@
 'use client'
-import { useEffect, useState, type FormEvent } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { DemoLink as Link, navigateDemo } from './demo-link'
 import { AdminShell, AdminTitle } from './admin-shell'
 import { AdminLink, DemoAdminProvider } from './admin-link'
-import { ContentEditor } from './content-editor'
+import dynamic from 'next/dynamic'
 import { FormFieldEditor } from './form-field-editor'
 import { PlanPrices } from './plan-prices'
 import { DemoSignIn } from './demo-sign-in'
-import { SiteNavigation } from './site-navigation'
 import { PhotoDeck } from './photo-deck'
 import { Icon, facilityIcon } from './icon'
 import { editorFields, sectionKinds, sectionLabels } from '@/lib/admin-config'
 import { defaultFields, price, slugify, str, type Content, type ContentKind, type FormField } from '@/lib/property-data'
 import { demoRole, readDemo, writeDemo, type DemoData } from '@/lib/demo-store'
+import { photoPreview } from '@/lib/media-preview'
+
+const ContentEditor = dynamic(() => import('./content-editor').then(m => m.ContentEditor), {
+  loading: () => <p role="status">Loading editor…</p>,
+})
 
 const by = (data:DemoData, kind:ContentKind) => data.content.filter(x => x.kind === kind).sort((a,b) => a.position-b.position)
 const names:Record<ContentKind,string> = {room:'room',plan:'plan',terms:'plan details',facility:'facility',media:'media',section:'section',form:'form',settings:'property settings',contact:'contact details',faq:'question'}
@@ -42,19 +46,20 @@ function List({section,data,filter}:{section:string;data:DemoData;filter?:string
     {section === 'rooms' && by(data,'media')[0] && <img className="mobile-room-photo" src={str(by(data,'media')[0],'url')} alt="Room"/>}
     {section === 'media' ? <>
       <div className="tabs">{['photo','video'].map(t => <AdminLink key={t} className={'pill '+((filter||'photo') === t?'primary':'')} href={'/admin/media'+(t==='video'?'/videos':'')}>{t==='photo'?'Photos':'Videos'} ({all.filter(x => str(x,'type')===t).length})</AdminLink>)}</div>
-      <div className="gallery-grid admin-gallery">{rows.map(x => <AdminLink className="gallery-tile" key={x.slug} href={pathFor(section,x.slug)}>
-        {str(x,'type')==='video' && !str(x,'poster') ? <video src={str(x,'url')} muted preload="metadata"/> :
-          <img src={str(x,'type')==='video'?str(x,'poster'):str(x,'url')} alt={str(x,'name')}/>}
-        {str(x,'type')==='video' && <span className="play-mark">▶</span>}</AdminLink>)}</div>
+      <div className="gallery-grid admin-gallery">{rows.map(x => <AdminLink className="admin-media-tile" key={x.slug} href={pathFor(section,x.slug)}>
+        <div className="gallery-tile">{str(x,'type')==='video' && !str(x,'poster') ? <video src={str(x,'url')} muted preload="none" playsInline/> :
+          <img src={photoPreview(str(x,'type')==='video'?str(x,'poster'):str(x,'url'))} alt="" loading="lazy" decoding="async"/>}
+        {str(x,'type')==='video' && <span className="play-mark">▶</span>}</div>
+        <span><strong>{str(x,'name')}</strong><b>Edit</b></span></AdminLink>)}</div>
     </> : <>
       {section === 'plans' && <PlanPrices plans={rows}/>}
       <div className={'admin-item-list admin-list-'+section}>{rows.map(x => section === 'rooms' ?
         <AdminLink className="admin-item room-admin-item" key={x.slug} href={pathFor(section,x.slug)}><Icon name="bed"/>
           <div><strong>{str(x,'name')}</strong><small>{price(data.content.find(p => p.kind==='plan' && p.slug===str(x,'plan')))}</small></div>
-          <span className="pill primary desktop-edit">Edit room</span><Icon name="chevron" className="mobile-edit"/></AdminLink> :
+          <span className="pill primary room-edit-label">Edit room</span></AdminLink> :
         <AdminLink className="admin-row" key={x.slug} href={pathFor(section,x.slug)}>
           {section==='facilities' && <Icon name={facilityIcon(x.slug)}/>}<strong>{str(x,'name')}</strong>
-          <span>{section==='plans'?price(x):section==='facilities'?(x.published?'Visible':'Hidden'):section==='forms'?'Edit fields':'Edit'}</span><Icon name="chevron"/></AdminLink>)}</div>
+          <span>{section==='plans'?price(x):section==='facilities'?'Edit · '+(x.published?'Visible':'Hidden'):section==='forms'?'Edit fields':'Edit'}</span><Icon name="chevron"/></AdminLink>)}</div>
       {section==='plans' && <AdminLink className="pill" href="/admin/plans/terms">Edit terms</AdminLink>}
       {section==='rooms' && <AdminLink className="pill" href="/admin/media">Room media</AdminLink>}
       {section==='sections' && <AdminLink className="pill" href="/admin/faq">Manage FAQ questions</AdminLink>}
@@ -65,7 +70,7 @@ function List({section,data,filter}:{section:string;data:DemoData;filter?:string
 }
 
 function AdminDemo({path,data,setData}:{path:string[];data:DemoData;setData:(d:DemoData)=>void}) {
-  const router = useRouter(), query = useSearchParams()
+  const query = useSearchParams()
   const [notice,setNotice] = useState('')
   const [section,slug,third,fourth] = path
   function save(next:DemoData, message='Saved in this browser.') {
@@ -85,7 +90,7 @@ function AdminDemo({path,data,setData}:{path:string[];data:DemoData;setData:(d:D
         setNotice('Remove references to this item first.'); return
       }
       next.content = next.content.filter(x => !(x.kind===kind && x.slug===slug))
-      if (save(next,'Removed from this browser.')) router.push('/demo/admin/'+String(f.get('section'))); return
+      if (save(next,'Removed from this browser.')) navigateDemo('/demo/admin/'+String(f.get('section'))); return
     }
     if (f.has('formSlug')) {
       const item = next.content.find(x => x.kind==='form' && x.slug===f.get('formSlug'))
@@ -101,7 +106,7 @@ function AdminDemo({path,data,setData}:{path:string[];data:DemoData;setData:(d:D
         const field = {key,label:String(f.get('label')),type:String(f.get('type')) as FormField['type'],required:f.get('required')==='on'}
         item.data.fields = previous ? fields.map(x => x.key===previous?field:x) : [...fields,field]
       }
-      item.version++; if (save(next)) router.push('/demo/admin/forms/'+item.slug+'/edit'); return
+      item.version++; if (save(next)) navigateDemo('/demo/admin/forms/'+item.slug+'/edit'); return
     }
     if (f.has('versions')) {
       const versions = JSON.parse(String(f.get('versions'))) as {slug:string}[]
@@ -139,7 +144,7 @@ function AdminDemo({path,data,setData}:{path:string[];data:DemoData;setData:(d:D
     const published = f.get('published')==='published', position=Number(f.get('position')||0)
     if (item) { item.data=values; item.published=published; item.position=position; item.version++ }
     else next.content.push({id,slug:id,kind,data:values,published,position,version:1})
-    if (save(next)) router.push('/demo/admin/'+s)
+    if (save(next)) navigateDemo('/demo/admin/'+s)
   }
   let body:React.ReactNode
   if (!section) body = <Overview data={data}/>
@@ -209,14 +214,14 @@ function DemoAccount({path,data,setData}:{path:string[];data:DemoData;setData:(d
       <Link className="pill" href="/demo/request/visit">Plan a visit</Link></div></main>
   return <main className="site-main"><h1>My account</h1><div className="split-layout account-layout"><div className="link-cards">
     {[['Profile','Name and contact information','/demo/account/profile','user'],['My requests','Enquiries and visit updates','/demo/account/requests','chat'],
-      ['Install app','Add Avyan to your home screen','/install','home'],['About our PG','Photos, rent and common questions','/about','bed'],
-      ['Contact us','Phone numbers and directions','/location','pin']].map(([l,d,h,i]) => <Link key={h} href={h}><Icon name={i}/>
+      ['Install app','Add Avyan to your home screen','/install','home'],['About our PG','Photos, rent and common questions','/demo/site/about','bed'],
+      ['Contact us','Phone numbers and directions','/demo/site/location','pin']].map(([l,d,h,i]) => <Link key={h} href={h}><Icon name={i}/>
         <div><strong>{l}</strong><small>{d}</small></div><Icon name="chevron"/></Link>)}</div>
     {by(data,'media')[0] && <img className="property-picture" src={str(by(data,'media')[0],'url')} alt="Room at Avyan Residency"/>}</div>
     <button className="pill account-signout" onClick={() => {sessionStorage.removeItem('avyan-demo-role'); router.push('/')}}>Sign out</button></main>
 }
 function DemoRequestForm({type,data,setData}:{type:string;data:DemoData;setData:(d:DemoData)=>void}) {
-  const router=useRouter(), [notice,setNotice]=useState('')
+  const [notice,setNotice]=useState('')
   const item=by(data,'form').find(x => x.slug===type && x.published)
   if (!item) return <main className="site-main"><h1>Form unavailable</h1></main>
   const fields=(item.data.fields || defaultFields) as FormField[]
@@ -226,7 +231,7 @@ function DemoRequestForm({type,data,setData}:{type:string;data:DemoData;setData:
       fields.forEach(x => {answers[x.key]=String(f.get(x.key)||'')})
       const next=structuredClone(data)
       next.requests.unshift({id:crypto.randomUUID(),type,name:answers.name||'',phone:answers.phone||'',status:'new',note:'',created_at:new Date().toISOString(),answers})
-      try {writeDemo(next); setData(next); router.push('/demo/sent')} catch {setNotice('Browser storage is full.')}
+      try {writeDemo(next); setData(next); navigateDemo('/demo/sent')} catch {setNotice('Browser storage is full.')}
     }}>
       {fields.map(f => <label key={f.key}>{f.label}{!f.required && ' (optional)'}
         {f.type==='textarea'?<textarea name={f.key} required={f.required}/>:
@@ -268,11 +273,23 @@ function DemoSite({data,path}:{data:DemoData;path:string[]}) {
       <div className="quick-links"><Link href={go('about')}>About us</Link><Link href={go('plans')}>Rent plans</Link><Link href={go('gallery')}>Video tours</Link></div></div></main>
   else if (section==='rooms') {
     const room=rooms.find(r => r.slug===slug)
-    body=<main className="site-main"><h1>{room?str(room,'name'):'Rooms & rent'}</h1>{room && <p>{str(room,'description')}</p>}
-      {room && str(room,'cover') && <img className="property-picture" src={str(room,'cover')} alt={str(room,'name')}/>}
-      <div className="link-cards">{(room?plans.filter(p => str(p,'room')===room.slug):rooms).map(x => <Link key={x.slug}
-        href={room?go('plans'):go('rooms/'+x.slug)}><div><strong>{str(x,'name')}</strong><small>{room?price(x):price(plans.find(p => p.slug===str(x,'plan')))}</small></div><Icon name="chevron"/></Link>)}</div>
-      <div className="contact-actions"><Link className="pill primary" href="/demo/request/enquiry">Send enquiry</Link><Link className="pill" href="/demo/request/visit">Plan a visit</Link></div></main>
+    const cover=room ? str(room,'cover') : photos[0] && str(photos[0],'url')
+    body=room ? <main className="site-main"><div className="room-detail-layout"><div className="room-intro"><h1>{str(room,'name')}</h1>
+      <h2 className="accent">{price(plans.find(p => p.slug===str(room,'plan')))}</h2><p>{str(room,'description')}</p></div>
+      <div className="room-visual">{cover && <img className="property-picture" src={cover} alt={str(room,'name')}/>}</div>
+      <div className="room-links"><div className="link-cards"><Link href={go('facilities')}><strong>Facilities</strong><Icon name="chevron"/></Link>
+        <Link href={go('plans')}><strong>Monthly terms & yearly plan</strong><Icon name="chevron"/></Link></div>
+        <div className="contact-actions"><Link className="pill primary" href="/demo/request/enquiry">Send enquiry</Link><Link className="pill" href="/demo/request/visit">Plan a visit</Link></div></div></div></main> :
+      <main className="site-main"><h1>Rooms &amp; rent</h1><p className="mobile-room-subtitle">{str(contact,'city')} / Monthly plans</p>
+        <div className="mobile-room-list">{cover && <div className="picture-link"><img className="property-picture" src={cover} alt="Room at Avyan Residency"/><Link className="pill" href={go('gallery')}>View photos</Link></div>}
+          {plans.filter(p => str(p,'cycle')==='monthly').map(p => <div className="mobile-room-row" key={p.slug}><div><strong>{str(p,'name')}</strong>
+            <p className="accent">{price(p,false)} <small>/ month</small></p></div><Link className="pill" href={go('rooms/'+str(p,'room'))}>Details</Link></div>)}
+          {plans.filter(p => str(p,'cycle')==='yearly').map(p => <Link className="mobile-year-link" key={p.slug} href={go('plans')}><Icon name="bed"/>
+            <div><strong>Yearly hostel · {price(p,false)}</strong><small>Compare rent, security and electricity</small></div><Icon name="chevron"/></Link>)}
+          <Link className="pill primary" href="/demo/request/enquiry">Enquire about a room</Link></div>
+        <div className="split-layout">{cover && <img className="property-picture" src={cover} alt="Room at Avyan Residency"/>}
+          <div className="link-cards">{plans.map(p => <Link key={p.slug} href={go('rooms/'+str(p,'room'))}><div>
+            <strong>{str(p,'cycle')==='yearly'?'Yearly '+str(p,'name').toLowerCase():str(p,'name')}</strong><small>{price(p)}</small></div><Icon name="chevron"/></Link>)}</div></div></main>
   } else if (section==='plans') body=<main className="site-main"><h1>Rent plans</h1><div className="link-cards">{plans.map(p =>
     <div className="soft-card" key={p.slug}><strong>{str(p,'name')} · {str(p,'cycle')}</strong><p>{price(p)}</p></div>)}</div></main>
   else if (section==='facilities') body=<main className="site-main"><h1>Facilities</h1><div className="facility-grid">{content.filter(x => x.kind==='facility').map(x =>
@@ -284,6 +301,14 @@ function DemoSite({data,path}:{data:DemoData;path:string[]}) {
     {content.filter(x => x.kind==='faq').map(x => <details key={x.slug}><summary>{str(x,'name')}</summary><p>{str(x,'text')}</p></details>)}</div></main>
   else if (section==='forms') body=<main className="site-main"><h1>Forms</h1><div className="link-cards">
     {content.filter(x => x.kind==='form').map(x => <Link key={x.slug} href={'/demo/request/'+x.slug}><strong>{str(x,'name')}</strong><Icon name="chevron"/></Link>)}</div></main>
+  else if (section==='about') body=<main className="site-main"><h1>{str(content.find(x => x.kind==='section' && x.slug==='about'),'name','About our PG')}</h1>
+    <div className="split-layout">{photos[0] && <img className="property-picture" src={str(photos[0],'url')} alt="Room at Avyan Residency"/>}
+      <div><p>{str(content.find(x => x.kind==='section' && x.slug==='about'),'text')}</p>
+        <div className="facility-grid">{content.filter(x => x.kind==='facility').map(x => <div className="facility-item" key={x.slug}>
+          <Icon name={facilityIcon(x.slug)}/><span>{str(x,'name')}</span></div>)}</div>
+        <div className="contact-actions"><Link className="pill primary" href="/demo/request/visit">Plan a visit</Link>
+          <a className="pill" href={'https://wa.me/91'+str(contact,'phone').replace(/\D/g,'')} target="_blank" rel="noreferrer">WhatsApp</a>
+          <Link className="pill" href={go('plans')}>Rent plans</Link></div></div></div></main>
   else if (section==='location') body=<main className="site-main"><h1>Location & contact</h1><h2>{str(contact,'address')}</h2>
     <p>{str(contact,'city')}</p><a className="pill" href={'tel:'+str(contact,'phone')}>{str(contact,'phone')}</a></main>
   else {
@@ -292,11 +317,14 @@ function DemoSite({data,path}:{data:DemoData;path:string[]}) {
   }
   return <><header className="site-header"><div className="header-inner"><Link className="brand" href={go()}>{str(settings,'name','Avyan Residency')}
     <span>{str(settings,'category','PG & Hostel')}</span></Link><nav className="desktop-nav">{links.map(([l,h]) => <Link key={l} href={go(h)}>{l}</Link>)}</nav>
-    <Link className="pill" href="/demo/account">My account</Link></div></header>{body}
+    <div className="header-actions">{demoRole()==='admin' && <Link className="pill" href="/demo/admin">Back to admin</Link>}
+      <Link className="pill" href="/demo/account">My account</Link></div></div></header>{body}
     <nav className="mobile-nav">{links.filter(([l]) => ['Home','Rooms','Gallery','Location'].includes(l)).map(([l,h,i]) =>
       <Link key={l} href={go(h)}><span><Icon name={i}/></span>{l}</Link>)}<Link href="/demo/account"><span><Icon name="user"/></span>Account</Link></nav></>
 }
-export function DemoWorkspace({path}:{path:string[]}) {
+export function DemoWorkspace({path:initialPath}:{path:string[]}) {
+  const pathname=usePathname()
+  const path=useMemo(() => pathname?.startsWith('/demo/') ? pathname.slice('/demo/'.length).split('/').filter(Boolean).map(decodeURIComponent) : initialPath, [pathname,initialPath])
   const router=useRouter(), [data,setData]=useState<DemoData|null>(null)
   const [role,setRole]=useState('')
   useEffect(() => {

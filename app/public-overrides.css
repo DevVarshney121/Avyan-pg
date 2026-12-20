@@ -80,3 +80,6 @@
   .account-layout .link-cards a { order:var(--mobile-order) }
   .account-layout .property-picture { display:none }
 }
+.route-loading .loading-line,.route-loading .loading-block { background:var(--soft); border-radius:14px }
+.route-loading .loading-line { width:min(300px,65%); height:32px; margin:18px 0 28px }
+.route-loading .loading-block { width:100%; height:clamp(140px,28vw,340px) }

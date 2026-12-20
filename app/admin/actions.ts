@@ -1,5 +1,5 @@
 'use server'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/auth'
 import { editorFields, sectionKinds } from '@/lib/admin-config'
@@ -9,7 +9,7 @@ export type EditState = { error?: string; message?: string }
 const kinds = new Set<ContentKind>(['room','plan','terms','facility','media','section','form','settings','contact','faq'])
 const protectedItems = new Set(['settings:property','contact:location','terms:charges','form:enquiry','form:visit'])
 const validSlug = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length <= 80
-const refresh = () => { revalidatePath('/', 'layout'); revalidatePath('/admin', 'layout') }
+const refresh = () => { updateTag('avyan-published-content'); revalidatePath('/', 'layout'); revalidatePath('/admin', 'layout') }
 const validSection = (section: string, kind: ContentKind) => sectionKinds[section] === kind ||
   (section === 'plans' && kind === 'terms') || (section === 'sections' && kind === 'faq')
 

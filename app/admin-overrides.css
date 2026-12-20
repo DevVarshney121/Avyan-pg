@@ -32,3 +32,17 @@
   .admin-editor .remove-link { margin:0; border-radius:999px; background:var(--soft); text-align:center; padding:12px }
   .admin-editor:has(.room-plan-field) .editor-actions:has(.remove-link) { gap:10px }
 }
+.admin-media-tile { display:block; min-width:0; border-radius:15px; overflow:hidden; background:var(--soft) }
+.admin-media-tile .gallery-tile { width:100%; display:block }
+.admin-media-tile>span { display:flex; align-items:center; justify-content:space-between; gap:5px; padding:8px 10px; font-size:13px }
+.admin-media-tile>span strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.admin-media-tile>span b { color:var(--accent) }
+.room-edit-label { flex:none; white-space:nowrap }
+.room-admin-item>div { flex:1; min-width:0 }
+@media (max-width:720px) {
+  .room-admin-item .room-edit-label { min-height:34px; padding:6px 12px; font-size:12px }
+  .admin-main .admin-list-sections .admin-row span,.admin-main .admin-list-forms .admin-row span { display:block }
+  .admin-main .admin-list-facilities .admin-row:after { content:none }
+  .admin-main .admin-list-facilities .admin-row span { display:block; color:var(--accent); font-size:13px }
+  .admin-media-tile>span { padding:6px; font-size:11px; flex-wrap:wrap }
+}

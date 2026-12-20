@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { str, type Content } from '@/lib/property-data'
+import { photoPreview } from '@/lib/media-preview'
 
 export function Gallery({ items, video }: { items: Content[]; video: boolean }) {
   const [selected, setSelected] = useState<number | null>(null)
@@ -16,7 +17,7 @@ export function Gallery({ items, video }: { items: Content[]; video: boolean }) 
   return <>
     <div className="gallery-grid">{items.map((item, i) => <button key={item.slug} className="gallery-tile" onClick={() => setSelected(i)} aria-label={'Open ' + str(item, 'name')}>
       {video ? <>{str(item,'poster') ? <img src={str(item, 'poster')} alt=""/> :
-        <video src={str(item,'url')} preload="metadata" muted playsInline/>}<span className="play-mark">▶</span></> : <img src={str(item, 'url')} alt={str(item, 'name')}/>}
+        <video src={str(item,'url')} preload="none" muted playsInline/>}<span className="play-mark">▶</span></> : <img src={photoPreview(str(item, 'url'))} alt={str(item, 'name')} loading="lazy" decoding="async"/>}
     </button>)}</div>
     <dialog ref={dialog} className="gallery-dialog" onClose={() => setSelected(null)}
       onClick={e => { if (e.target === e.currentTarget) setSelected(null) }}
