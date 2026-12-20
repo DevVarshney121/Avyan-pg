@@ -19,7 +19,12 @@ export async function proxy(request: NextRequest) {
       },
     },
   })
-  await supabase.auth.getClaims()
+  try {
+    await supabase.auth.getClaims()
+  } catch {
+    // Browsing public pages must remain available if Auth is unreachable.
+    // Protected routes independently validate the user on the server.
+  }
   return response
 }
 

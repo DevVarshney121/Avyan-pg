@@ -60,7 +60,7 @@ function GoogleButton({ next }: { next?: string }) {
   return <form action={action} className="google-form">
     <input type="hidden" name="next" value={next || '/account'} />
     <button className="button google-button" disabled={pending}>
-      <span aria-hidden="true" className="google-mark">G</span> Continue with Google
+      <span aria-hidden="true" className="google-mark">G</span> {pending ? 'Please wait…' : 'Continue with Google'}
     </button>
     {state.error && <p className="error" role="alert">{state.error}</p>}
   </form>

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createClient, supabaseConfigured } from '@/lib/supabase/server'
 import { requireUser, safeDestination, siteUrl } from '@/lib/auth'
+import { getSupabaseConfig } from '@/lib/supabase/config'
 
 export type AuthState = { error?: string; message?: string }
 const unavailable = { error: 'Supabase is not configured. Check the project settings.' }
@@ -39,13 +40,23 @@ export async function adminSignIn(_: AuthState, form: FormData): Promise<AuthSta
 
 export async function googleSignIn(_: AuthState, form: FormData): Promise<AuthState> {
   if (!supabaseConfigured()) return unavailable
+  const { url, key } = getSupabaseConfig()
+  try {
+    const response = await fetch(url + '/auth/v1/settings', {
+      headers: { apikey: key! }, cache: 'no-store',
+    })
+    const settings = response.ok ? await response.json() as { external?: { google?: boolean } } : null
+    if (!settings?.external?.google) return { error: 'Google sign-in is not available yet. You can still use email sign-in.' }
+  } catch {
+    return { error: 'Google sign-in is temporarily unavailable. Please try email sign-in.' }
+  }
   const supabase = await createClient()
   const next = safeDestination(form.get('next'))
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: siteUrl() + '/auth/callback?next=' + encodeURIComponent(next) },
   })
-  if (error || !data.url) return { error: 'Google sign-in is currently unavailable. Please try email sign-in.' }
+  if (error || !data.url) return { error: 'Google sign-in is temporarily unavailable. Please try email sign-in.' }
   redirect(data.url)
 }
 
