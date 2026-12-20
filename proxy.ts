@@ -1,10 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isSupabaseConfigured } from './lib/supabase/config'
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  if (!url || !key || url.includes('your-project-ref') || key.includes('your_key')) {
+  if (!isSupabaseConfigured(url, key) || !url || !key) {
     return NextResponse.next()
   }
   let response = NextResponse.next({ request })

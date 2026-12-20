@@ -1,10 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
 
 export function supabaseConfigured() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-  return Boolean(url && key && !url.includes('your-project-ref') && !key.includes('your_key'))
+  return isSupabaseConfigured(url, key)
 }
 
 export async function createClient() {
