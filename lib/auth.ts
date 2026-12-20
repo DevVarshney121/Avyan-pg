@@ -25,9 +25,9 @@ export function safeDestination(value: unknown, fallback = '/account') {
 }
 
 export function siteUrl() {
-  const value = process.env.NEXT_PUBLIC_SITE_URL
+  const value = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL
   if (!value) {
-    if (process.env.NODE_ENV === 'production') throw new Error('Set NEXT_PUBLIC_SITE_URL.')
+    if (process.env.NODE_ENV === 'production') throw new Error('Set SITE_URL.')
     return 'http://localhost:3000'
   }
   return new URL(value).origin

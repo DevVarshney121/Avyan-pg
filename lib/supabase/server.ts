@@ -1,19 +1,19 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { isSupabaseConfigured } from '@/lib/supabase/config'
+import { getSupabaseConfig, isSupabaseConfigured } from '@/lib/supabase/config'
 
 export function supabaseConfigured() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  const { url, key } = getSupabaseConfig()
   return isSupabaseConfigured(url, key)
 }
 
 export async function createClient() {
   if (!supabaseConfigured()) throw new Error('Supabase is not configured.')
   const store = await cookies()
+  const { url, key } = getSupabaseConfig()
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    url!,
+    key!,
     {
       cookies: {
         getAll: () => store.getAll(),

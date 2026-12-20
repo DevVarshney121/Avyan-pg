@@ -5,12 +5,12 @@ A Next.js App Router scaffold for customer and administrator sign-in using Supab
 ## Setup
 
 1. Create or select a Supabase project and copy its Project URL and publishable key.
-2. Copy `.env.example` to `.env.local` and replace the values. Set `NEXT_PUBLIC_SITE_URL` to the exact origin of the deployed app in production. Configure these values before building.
+2. Copy `.env.example` to `.env.local` and replace the values. Set `SITE_URL` to the exact origin of the deployed app in production. Configure these values before building.
 3. In Supabase Authentication → URL Configuration, set the Site URL and allow the app's `/auth/callback` redirect URLs. For local development allow `http://localhost:3000/auth/callback**`. Add the equivalent production origin and callback path. Enable email/password authentication and email confirmation.
 4. Apply the SQL in `supabase/migrations/20261220090701_admin_membership.sql` using the SQL Editor, or link your project with the Supabase CLI and run `supabase db push`.
 5. Run `npm ci`, then `npm run dev`. Open http://localhost:3000.
 
-Use Node.js 20.9 or later. Only the publishable key belongs in this app's public environment variables. Never put a secret or service-role key in them.
+Use Node.js 20.9 or later. Use the Supabase publishable key. Never put a secret or service-role key in the app's environment. The older `NEXT_PUBLIC_` variable names remain supported as fallbacks.
 
 ## Routes
 
