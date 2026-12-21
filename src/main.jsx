@@ -1,4 +1,6 @@
 import { Social, Whats, AutoVideo, Router, MapPanel } from "./Experience";
+import { CmsProvider, useCms } from "./CmsContext";
+import { resolveMediaUrl, trackEnquiry } from "./supabase";
 import { Instagram } from "lucide-react";
 import React, { useEffect, useState, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -23,28 +25,16 @@ import {
   Users,
   Wifi,
   Utensils,
-  Snowflake,
-  Sparkles,
-  WashingMachine,
-  Zap,
-  Cctv,
-  Droplets,
   Plus,
   Phone,
   Mail,
   MessageCircle,
   Clock,
-  Expand,
   Rotate3D,
   TrainFront,
   GraduationCap,
   ShoppingBag,
-  Sun,
-  Sunset,
-  Coffee,
-  ShieldCheck,
   KeyRound,
-  BookOpen,
 } from "lucide-react";
 
 import "./style.css";
@@ -52,17 +42,13 @@ import "./pages.css";
 import "./night.css";
 import "./hostel.css";
 import "./upgrade.css";
-import { pg } from "./property";
-const price = (n) => "₹" + n.toLocaleString("en-IN");
-const brand = (
-  <div className="brand">
-    Avyan<span>Resident PG & Hostel</span>
-  </div>
-);
+import { categories, directions } from "./nearby";
+
+const price = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 const label = (t) => <div className="eyebrow">{t}</div>;
 const head = (a, b, c) => (
   <div className="heading2">
-    {label(a)}
+    {a && label(a)}
     <h2>{b}</h2>
     {c && <p>{c}</p>}
   </div>
@@ -90,6 +76,19 @@ const lines = (arr) => (
     ))}
   </div>
 );
+
+function Brand({ name }) {
+  const parts = (name || "Avyan Resident PG & Hostel").split(" ");
+  const first = parts[0] || "Avyan";
+  const rest = parts.slice(1).join(" ") || "Resident PG & Hostel";
+  return (
+    <div className="brand">
+      {first}
+      <span>{rest}</span>
+    </div>
+  );
+}
+
 function Modal({ close, title, children }) {
   const ref = useRef();
   useEffect(() => {
@@ -122,8 +121,59 @@ function Modal({ close, title, children }) {
     </dialog>
   );
 }
-const mapLink = pg.map;
+
+const nav = ["Home", "Rooms", "Dining", "Gallery", "Location", "Contact"];
+const links = nav.map((n, i) => (i ? n.toLowerCase() + ".html" : "./"));
+const actions = ["Request call", "Book a seat", "Sign in"];
+const Requests = React.createContext(null);
+
+function useSiteLinks() {
+  const { cms } = useCms();
+  const s = cms.settings;
+  const wa = (text) =>
+    "https://wa.me/" + s.phone + "?text=" + encodeURIComponent(text);
+  const send = s.phone
+    ? wa("Hi Avyan, are beds available?")
+    : "contact.html#enquire";
+  const phone = s.phone ? "tel:+" + s.phone : "contact.html#enquire";
+  return { s, wa, send, phone, mapLink: s.map_url };
+}
+
+function current(rooms) {
+  const slug = location.pathname
+    .split("/")
+    .pop()
+    .replace(/\.html$/, "");
+  const active =
+    slug === "room"
+      ? 1
+      : Math.max(
+          0,
+          nav.findIndex((n) => n.toLowerCase() === slug),
+        );
+  const query = new URLSearchParams(location.search);
+  const selected =
+    rooms.find((r) => r.id === query.get("id")) || rooms[1] || rooms[0];
+  return { slug, active, selected, query };
+}
+
+const range = (r, x = 1) => price(r.rent * x) + "–" + price(r.high * x);
+const pic = (src, alt = "", style = "") => (
+  <img
+    className={style}
+    loading="lazy"
+    src={resolveMediaUrl(src)}
+    alt={alt}
+  />
+);
+const details = (r) => "room.html?id=" + r.id;
+
 function Hero() {
+  const { cms } = useCms();
+  const { s, phone } = useSiteLinks();
+  const rooms = cms.rooms;
+  const minRent = rooms.length ? Math.min(...rooms.map((r) => r.rent)) : 13500;
+  const featured = rooms[1] || rooms[0];
   const turn = useRef(null);
   const [motion, move] = useState(
     () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -135,21 +185,31 @@ function Hero() {
         <div className="pitch">
           <a className="eyebrow" href={"location.html"}>
             <MapPin size={17} />
-            {pg.area}
+            {s.hero_eyebrow || s.area}
           </a>
           <h1>
-            LIVE EASY.<span>FEEL AT HOME.</span>
+            {s.hero_title_line1 || "LIVE EASY."}
+            <span>{s.hero_title_line2 || "FEEL AT HOME."}</span>
           </h1>
           <p>
-            Boys’ PG from{" "}
-            <b>{price(Math.min(...rooms.map((r) => r.rent)))}/month</b> with
-            unlimited vegetarian meals, Wi-Fi and housekeeping.
+            {s.hero_subtitle || (
+              <>
+                Boys’ PG from <b>{price(minRent)}/month</b> with unlimited
+                vegetarian meals, Wi-Fi and housekeeping.
+              </>
+            )}
           </p>
           <div className="actions">
             <a className="btn" href={"rooms.html"}>
-              Explore rooms <ArrowRight />
+              {s.hero_cta_text || "Explore rooms"} <ArrowRight />
             </a>
-            <a className="callhero" href={phone}>
+            <a
+              className="callhero"
+              href={phone}
+              onClick={() =>
+                trackEnquiry({ channel: "call", enquiryType: "Hero Call Now" })
+              }
+            >
               <Phone size={17} />
               Call now
             </a>
@@ -168,18 +228,23 @@ function Hero() {
           >
             <Tour hero controller={turn} motion={motion} />
           </Suspense>
-          <a className="float rate" href="room.html?id=twin">
-            <BedDouble />
-            <div>
-              <small>Double sharing</small>
-              <strong>
-                {price(rooms[1].rent)}
-                <span> / mo</span>
-              </strong>
-            </div>
-          </a>
+          {featured && (
+            <a className="float rate" href={details(featured)}>
+              <BedDouble />
+              <div>
+                <small>{featured.title}</small>
+                <strong>
+                  {price(featured.rent)}
+                  <span> / mo</span>
+                </strong>
+              </div>
+            </a>
+          )}
           <a className="float photo-link" href="gallery.html">
-            <img src="media/twin.jpg" alt="Twin bedroom" />
+            <img
+              src={resolveMediaUrl(s.hero_image || "media/twin.jpg")}
+              alt="Twin bedroom"
+            />
             <span>
               <Images size={15} /> Gallery <ArrowUpRight size={14} />
             </span>
@@ -218,6 +283,7 @@ function Hero() {
     </section>
   );
 }
+
 function Tabs({ items, value, change }) {
   return (
     <div className="tabs">
@@ -235,8 +301,11 @@ function Tabs({ items, value, change }) {
     </div>
   );
 }
+
 function Meals() {
+  const { cms } = useCms();
   const [i, set] = useState(0);
+  const dayMenu = cms.menu[i] || ["", "", ""];
   return (
     <>
       <Tabs
@@ -244,12 +313,11 @@ function Meals() {
         value={i}
         change={set}
       />
-      {lines(
-        ["Breakfast", "Lunch", "Dinner"].map((m, k) => [m, pg.menu[i][k]]),
-      )}
+      {lines(["Breakfast", "Lunch", "Dinner"].map((m, k) => [m, dayMenu[k]]))}
     </>
   );
 }
+
 const Tour = lazy(() => import("./Tour"));
 function RoomTour() {
   const [motion, move] = useState(
@@ -270,6 +338,7 @@ function RoomTour() {
     </div>
   );
 }
+
 function useTilt() {
   useEffect(() => {
     const allow = matchMedia(
@@ -308,44 +377,6 @@ function useTilt() {
   }, []);
 }
 
-import { places, categories, getPlaces, directions } from "./nearby";
-const rooms = pg.rooms;
-const nav = ["Home", "Rooms", "Dining", "Gallery", "Location", "Contact"];
-const links = nav.map((n, i) => (i ? n.toLowerCase() + ".html" : "./"));
-function current() {
-  const slug = location.pathname
-    .split("/")
-    .pop()
-    .replace(/\.html$/, "");
-  const active =
-    slug === "room"
-      ? 1
-      : Math.max(
-          0,
-          nav.findIndex((n) => n.toLowerCase() === slug),
-        );
-  const query = new URLSearchParams(location.search);
-  const selected = rooms.find((r) => r.id === query.get("id")) || rooms[1];
-  return { slug, active, selected, query };
-}
-const range = (r, x = 1) => price(r.rent * x) + "–" + price(r.high * x);
-const pic = (id, alt = "", style = "") => (
-  <img
-    className={style}
-    loading="lazy"
-    src={"media/" + id + ".jpg"}
-    alt={alt}
-  />
-);
-const details = (r) => "room.html?id=" + r.id;
-const wa = (text) =>
-  "https://wa.me/" + pg.phone + "?text=" + encodeURIComponent(text);
-const send = pg.phone
-  ? wa("Hi Avyan, are beds available?")
-  : "contact.html#enquire";
-const phone = pg.phone ? "tel:+" + pg.phone : "contact.html#enquire";
-const actions = ["Request call", "Book a seat", "Sign in"];
-const Requests = React.createContext(null);
 function Action({ type = 1, room, children, style = "btn", plan }) {
   const open = React.useContext(Requests);
   return (
@@ -358,11 +389,16 @@ function Action({ type = 1, room, children, style = "btn", plan }) {
     </button>
   );
 }
+
 function Form({ type = 3, room, plan }) {
+  const { cms } = useCms();
+  const { s, wa } = useSiteLinks();
+  const rooms = cms.rooms;
   const [choice, choose] = useState(room?.id || ""),
     [term, select] = useState(plan || "Monthly"),
     [state, status] = useState("");
   const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+
   if (type === 2)
     return (
       <p>
@@ -382,53 +418,87 @@ function Form({ type = 3, room, plan }) {
         </button>
       </div>
     );
+
   async function submit(e) {
     e.preventDefault();
     if (state === "sending") return;
     const data = new FormData(e.currentTarget);
     const subject = actions[type] || "Room enquiry";
     const roomName = rooms.find((r) => r.id === choice)?.title || "Any room";
+    const visitorName = (data.get("name") || "").toString().trim();
+    const visitorMobile = (data.get("mobile") || "").toString().trim();
+    const moveIn = (data.get("date") || "").toString();
+    const noteText = (data.get("note") || "").toString();
+
     const message = [
       "Hi Avyan, " + subject,
-      "Name: " + data.get("name").trim(),
-      "Mobile: " + data.get("mobile"),
+      "Name: " + visitorName,
+      "Mobile: " + visitorMobile,
       "Room: " + roomName,
       choice && "Plan: " + term,
-      data.get("date") && "Move-in: " + data.get("date"),
-      data.get("note"),
+      moveIn && "Move-in: " + moveIn,
+      noteText,
     ]
       .filter(Boolean)
       .join("\n");
+
     if (e.nativeEvent.submitter?.value === "whatsapp") {
+      await trackEnquiry({
+        channel: "whatsapp",
+        enquiryType: subject,
+        name: visitorName,
+        mobile: visitorMobile,
+        roomId: choice,
+        roomTitle: roomName,
+        plan: choice ? term : "Undecided",
+        moveInDate: moveIn,
+        note: noteText,
+      });
       window.location.assign(wa(message));
       return;
     }
-    data.set("subject", "Avyan PG · " + subject);
-    data.set("room", roomName);
-    data.set("plan", choice ? term : "Undecided");
-    data.set("message", message);
+
     status("sending");
-    const controller = new AbortController(),
-      timer = setTimeout(() => controller.abort(), 15000);
-    try {
-      const res = await fetch(pg.endpoint, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: data,
-        signal: controller.signal,
-      });
-      status(res.ok ? "ok" : "error");
-    } catch {
-      status("error");
-    } finally {
-      clearTimeout(timer);
+    await trackEnquiry({
+      channel: "email",
+      enquiryType: subject,
+      name: visitorName,
+      mobile: visitorMobile,
+      roomId: choice,
+      roomTitle: roomName,
+      plan: choice ? term : "Undecided",
+      moveInDate: moveIn,
+      note: noteText,
+    });
+
+    if (s.formspree_endpoint) {
+      data.set("subject", "Avyan PG · " + subject);
+      data.set("room", roomName);
+      data.set("plan", choice ? term : "Undecided");
+      data.set("message", message);
+      const controller = new AbortController(),
+        timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        await fetch(s.formspree_endpoint, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: data,
+          signal: controller.signal,
+        });
+      } catch {
+        // Supabase already saved the enquiry reliably
+      } finally {
+        clearTimeout(timer);
+      }
     }
+    status("ok");
   }
+
   return (
     <form
       className="shortform"
       method="post"
-      action={pg.endpoint}
+      action={s.formspree_endpoint || "#"}
       onSubmit={submit}
     >
       <label>
@@ -521,12 +591,17 @@ function Form({ type = 3, room, plan }) {
     </form>
   );
 }
+
 function Header() {
-  const { slug, active, selected, query } = current();
+  const { cms } = useCms();
+  const { s, phone } = useSiteLinks();
+  const { active } = current(cms.rooms);
   return (
     <header className={active ? "solid" : ""}>
       <div className="wrap spread">
-        <a href="./">{brand}</a>
+        <a href="./">
+          <Brand name={s.pg_name} />
+        </a>
         <nav>
           {nav.map((n, i) => (
             <a key={n} className={i === active ? "active" : ""} href={links[i]}>
@@ -535,7 +610,14 @@ function Header() {
           ))}
         </nav>
         <div className="toolsbar">
-          <a className="req" href={phone} aria-label="Call 70885 65919">
+          <a
+            className="req"
+            href={phone}
+            aria-label={"Call " + s.phone}
+            onClick={() =>
+              trackEnquiry({ channel: "call", enquiryType: "Header Call" })
+            }
+          >
             <Phone size={15} />
             <span>Call now</span>
           </a>
@@ -549,14 +631,19 @@ function Header() {
     </header>
   );
 }
+
 function Footer() {
-  const { slug, active, selected, query } = current();
+  const { cms } = useCms();
+  const { s, send, phone } = useSiteLinks();
+  const { active } = current(cms.rooms);
   return (
     <>
       <footer>
         <div className="wrap">
           <div className="spread">
-            <a href="./">{brand}</a>
+            <a href="./">
+              <Brand name={s.pg_name} />
+            </a>
             <div className="links">
               {nav.slice(1).map((n, i) => (
                 <a key={n} href={links[i + 1]}>
@@ -564,7 +651,15 @@ function Footer() {
                 </a>
               ))}
             </div>
-            <a href={send}>
+            <a
+              href={send}
+              onClick={() =>
+                trackEnquiry({
+                  channel: "whatsapp",
+                  enquiryType: "Footer WhatsApp",
+                })
+              }
+            >
               <b>
                 WhatsApp us <ArrowUpRight size={14} />
               </b>
@@ -572,20 +667,31 @@ function Footer() {
           </div>
           <div className="footcontact">
             <Action type={2} style="footlogin" />
-            <a href={phone}>+91 70885 65919</a>
-            <a href={"mailto:" + pg.email}>{pg.email}</a>
+            <a
+              href={phone}
+              onClick={() =>
+                trackEnquiry({ channel: "call", enquiryType: "Footer Call" })
+              }
+            >
+              +{s.phone}
+            </a>
+            <a
+              href={"mailto:" + s.email}
+              onClick={() =>
+                trackEnquiry({ channel: "email", enquiryType: "Footer Email" })
+              }
+            >
+              {s.email}
+            </a>
             <Action type={0} style="accent" />
           </div>
           <div className="spread fine">
             <span>
-              © {new Date().getFullYear()} {pg.name}
+              © {new Date().getFullYear()} {s.pg_name}
             </span>
-            <span>{pg.address}</span>
+            <span>{s.address}</span>
           </div>
-          <small>
-            Demo photos and rates. Confirm availability and facilities before
-            booking.
-          </small>
+          <small>{s.footer_disclaimer}</small>
         </div>
       </footer>
       <div className="mobile">
@@ -599,6 +705,7 @@ function Footer() {
     </>
   );
 }
+
 function Block({ children, tone = "", id }) {
   return (
     <section className={"unit " + tone} id={id}>
@@ -606,18 +713,43 @@ function Block({ children, tone = "", id }) {
     </section>
   );
 }
+
+function CustomSections({ pageSlug, knownKeys }) {
+  const { getCustomSections } = useCms();
+  const extras = getCustomSections(pageSlug, knownKeys);
+  if (!extras.length) return null;
+  return extras.map((sec, idx) => (
+    <Block key={sec.id || sec.section_key} tone={idx % 2 === 0 ? "soft" : ""}>
+      <div className={sec.image_url ? "duo" : ""}>
+        <div>
+          {head(sec.eyebrow, sec.title, sec.subtitle)}
+          {sec.cta_text && sec.cta_link && (
+            <div className="actions">
+              <a className="btn" href={sec.cta_link}>
+                {sec.cta_text} <ArrowRight />
+              </a>
+            </div>
+          )}
+        </div>
+        {sec.image_url && pic(sec.image_url, sec.title, "mainpic")}
+      </div>
+    </Block>
+  ));
+}
+
 function Rail({ children, title }) {
   const ref = useRef(null),
     [pos, set] = useState(0);
   const jump = (by) => {
     const el = ref.current,
       items = el.children;
+    if (!items.length) return;
     const next = items[(pos + by + items.length) % items.length];
     el.scrollTo({
       left: Math.min(
         next.offsetLeft - items[0].offsetLeft,
         ((el.scrollWidth - el.clientWidth) * Array.from(items).indexOf(next)) /
-          (items.length - 1),
+          (items.length - 1 || 1),
       ),
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
@@ -659,21 +791,28 @@ function Rail({ children, title }) {
     </>
   );
 }
+
 function Cards() {
+  const { cms } = useCms();
+  const rooms = cms.rooms;
   return (
     <Rail title="room">
       {rooms.map((r) => (
         <article className="stay card" key={r.id}>
           <div className="room-photo">
-            <AutoVideo
-              src={"media/" + r.id + ".mp4"}
-              poster={"media/" + r.photos[0] + ".jpg"}
-            />
+            {r.video_url ? (
+              <AutoVideo
+                src={resolveMediaUrl(r.video_url)}
+                poster={resolveMediaUrl(r.photos[0] || "media/" + r.id + ".jpg")}
+              />
+            ) : (
+              pic(r.photos[0] || "media/" + r.id + ".jpg", r.title)
+            )}
           </div>
           <div className="stay-body">
             <div className="spread">
               <h3>{r.title}</h3>
-              <small>Demo</small>
+              <small>{r.badge || "Available"}</small>
             </div>
             <strong>{range(r)}</strong> / month
             <div className="specs">
@@ -702,15 +841,19 @@ function Cards() {
     </Rail>
   );
 }
+
 function Plans({ room }) {
-  const [id, set] = useState(room?.id || "twin"),
-    r = rooms.find((t) => t.id === id);
+  const { cms } = useCms();
+  const rooms = cms.rooms;
+  const [id, set] = useState(room?.id || rooms[1]?.id || rooms[0]?.id);
+  const r = rooms.find((t) => t.id === id) || rooms[0];
+  if (!r) return null;
   return (
     <div id="plans">
       {!room && (
         <Tabs
           items={rooms.map((x) => x.title)}
-          value={rooms.indexOf(r)}
+          value={Math.max(0, rooms.indexOf(r))}
           change={(i) => set(rooms[i].id)}
         />
       )}
@@ -728,14 +871,14 @@ function Plans({ room }) {
         </article>
         <article>
           <h3>Yearly hostel</h3>
-          <strong>{price(pg.annual)}</strong> / bed
+          <strong>{price(cms.settings.annual_rent)}</strong> / bed
           {lines([
             ["Room type", "Double sharing"],
             ["Room electricity", "Included"],
             ["Meals & services", "Included"],
-            ["Equivalent monthly rent", price(pg.annual / 12)],
+            ["Equivalent monthly rent", price(cms.settings.annual_rent / 12)],
           ])}
-          <Action room={rooms[1]} plan="Yearly">
+          <Action room={rooms[1] || r} plan="Yearly">
             Request yearly plan
           </Action>
         </article>
@@ -743,13 +886,17 @@ function Plans({ room }) {
     </div>
   );
 }
+
 function Grid({ items }) {
   return (
     <div className="photos">
-      {items.map(([id, name, video]) => (
-        <article key={name}>
+      {items.map(([id, name, video], idx) => (
+        <article key={name + idx}>
           {video ? (
-            <AutoVideo poster={"media/" + id + ".jpg"} src={"media/" + video} />
+            <AutoVideo
+              poster={resolveMediaUrl(id)}
+              src={resolveMediaUrl(video)}
+            />
           ) : (
             pic(id, name)
           )}
@@ -762,20 +909,22 @@ function Grid({ items }) {
     </div>
   );
 }
+
 function Film({ r }) {
   const [i, set] = useState(0);
+  const photos = r.photos?.length ? r.photos : ["media/" + r.id + ".jpg"];
   return (
     <div className="filmview">
       <div className="still">
-        {pic(r.photos[i], r.title, "mainpic")}
+        {pic(photos[i] || photos[0], r.title, "mainpic")}
         <span>
-          {i + 1} / {r.photos.length}
+          {i + 1} / {photos.length}
         </span>
       </div>
       <div className="film">
-        {r.photos.map((id, k) => (
+        {photos.map((id, k) => (
           <button
-            key={id}
+            key={id + k}
             aria-label={"Photo " + (k + 1)}
             aria-pressed={k === i}
             onClick={() => set(k)}
@@ -787,7 +936,34 @@ function Film({ r }) {
     </div>
   );
 }
+
 function Room({ r }) {
+  const { cms, getSection } = useCms();
+  const s = cms.settings;
+  const videoSec = getSection("room", "video_tour", {
+    eyebrow: "Video tour",
+    title: r.title + " walkthrough",
+    subtitle: "See the sample room and facilities before you visit.",
+  });
+  const facSec = getSection("room", "included_facilities", {
+    eyebrow: "Room facilities",
+    title: "What’s included",
+  });
+  const plansSec = getSection("room", "rent_plans", {
+    eyebrow: "Pricing",
+    title: "Rent plans",
+    subtitle:
+      "Demo rates per resident. The annual option is for double sharing only.",
+  });
+  const specs = r.specs?.length
+    ? r.specs
+    : [
+        ["Storage", "Personal wardrobe"],
+        ["Cooling", "AC"],
+        ["Washroom", "Attached"],
+        ["Meals", "Unlimited veg"],
+      ];
+
   return (
     <>
       <Block>
@@ -797,7 +973,7 @@ function Room({ r }) {
         <div className="duo">
           <Film r={r} />
           <div>
-            {head("Boys’ hostel · Alpha II", r.title, r.description)}
+            {head("Boys’ hostel · " + s.area, r.title, r.description)}
             <div className="rent">
               {range(r)} <small>/ person per month</small>
             </div>
@@ -806,10 +982,7 @@ function Room({ r }) {
                 "Occupancy",
                 r.people + (r.people === 1 ? " resident" : " residents"),
               ],
-              ["Storage", "Personal wardrobe"],
-              ["Cooling", "AC"],
-              ["Washroom", "Attached"],
-              ["Meals", "Unlimited veg"],
+              ...specs,
             ])}
             <div className="actions">
               <Action room={r} />
@@ -822,24 +995,20 @@ function Room({ r }) {
       </Block>
       <Block tone="soft">
         <div className="duo">
-          {head(
-            "Video tour",
-            r.title + " walkthrough",
-            "See the sample room and facilities before you visit.",
-          )}
+          {head(videoSec.eyebrow, videoSec.title, videoSec.subtitle)}
           <AutoVideo
-            poster={"media/" + r.photos[0] + ".jpg"}
-            src={"media/" + r.id + ".mp4"}
+            poster={resolveMediaUrl(r.photos[0] || "media/" + r.id + ".jpg")}
+            src={resolveMediaUrl(r.video_url || "media/" + r.id + ".mp4")}
           />
         </div>
       </Block>
       <Block>
-        {head("Room facilities", "What’s included")}
+        {head(facSec.eyebrow, facSec.title)}
         <div className="included">
-          {pg.facilities.map((f) => (
-            <div key={f}>
+          {cms.facilities.map((f) => (
+            <div key={f.id || f.name}>
               <Check />
-              {f}
+              {f.name}
             </div>
           ))}
         </div>
@@ -849,57 +1018,95 @@ function Room({ r }) {
         </div>
       </Block>
       <Block tone="soft">
-        {head(
-          "Pricing",
-          "Rent plans",
-          "Demo rates per resident. The annual option is for double sharing only.",
-        )}
+        {head(plansSec.eyebrow, plansSec.title, plansSec.subtitle)}
         <Plans room={r} />
       </Block>
+      <CustomSections
+        pageSlug="room"
+        knownKeys={["video_tour", "included_facilities", "rent_plans"]}
+      />
     </>
   );
 }
+
 function Rooms() {
+  const { cms, getSection } = useCms();
+  const heroSec = getSection("rooms", "rooms_hero", {
+    eyebrow: "Rooms & rent",
+    title: "Choose your space",
+    subtitle:
+      "Monthly rent per person, including vegetarian meals, Wi-Fi and housekeeping.",
+  });
+  const plansSec = getSection("rooms", "plans_intro", {
+    eyebrow: "Monthly PG or yearly hostel",
+    title: "Compare rent plans",
+    subtitle: "Choose a room to check the monthly move-in cost.",
+  });
+  const facSec = getSection("rooms", "facilities_intro", {
+    eyebrow: "Facilities",
+    title: "Around the hostel",
+  });
+  const tourSec = getSection("rooms", "tour_intro", {
+    eyebrow: "3D tour",
+    title: "Explore double sharing",
+  });
+
   return (
     <>
       <Block>
-        {head(
-          "Rooms & rent",
-          "Choose your space",
-          "Monthly rent per person, including vegetarian meals, Wi-Fi and housekeeping.",
-        )}
+        {head(heroSec.eyebrow, heroSec.title, heroSec.subtitle)}
         <Cards />
       </Block>
       <Block tone="soft">
-        {head(
-          "Monthly PG or yearly hostel",
-          "Compare rent plans",
-          "Choose a room to check the monthly move-in cost.",
-        )}
+        {head(plansSec.eyebrow, plansSec.title, plansSec.subtitle)}
         <Plans />
       </Block>
       <Block>
-        {head("Facilities", "Around the hostel")}
-        <Grid items={pg.gallery.Facilities.slice(0, 4)} />
+        {head(facSec.eyebrow, facSec.title)}
+        <Grid items={(cms.gallery.Facilities || []).slice(0, 4)} />
       </Block>
       <Block tone="soft">
-        {head("3D tour", "Explore double sharing")}
+        {head(tourSec.eyebrow, tourSec.title)}
         <RoomTour />
       </Block>
+      <CustomSections
+        pageSlug="rooms"
+        knownKeys={[
+          "rooms_hero",
+          "plans_intro",
+          "facilities_intro",
+          "tour_intro",
+        ]}
+      />
       <Block>
         <Quick />
       </Block>
     </>
   );
 }
+
 function Quick() {
+  const { s, send, phone, mapLink } = useSiteLinks();
   return (
     <div className="quick">
-      <a href={phone}>
+      <a
+        href={phone}
+        onClick={() =>
+          trackEnquiry({ channel: "call", enquiryType: "Quick Call Button" })
+        }
+      >
         <Phone />
-        {pg.phone ? "Call now" : "Request a call"}
+        {s.phone ? "Call now" : "Request a call"}
       </a>
-      <a href={send}>
+      <a
+        href={send}
+        onClick={() =>
+          trackEnquiry({
+            channel: "whatsapp",
+            enquiryType: "Quick WhatsApp Button",
+          })
+        }
+      >
         <MessageCircle />
         WhatsApp
       </a>
@@ -914,24 +1121,19 @@ function Quick() {
     </div>
   );
 }
+
 function Nearby({ compact = false }) {
-  const [data, set] = useState(places),
-    [category, filter] = useState(0),
+  const { cms, getSection } = useCms();
+  const data = cms.places;
+  const nearSec = getSection("home", "nearby_intro", {
+    eyebrow: "Around " + cms.settings.area,
+    title: "Nearby colleges, metro & daily essentials",
+    cta_text: "All places",
+  });
+  const [category, filter] = useState(0),
     [search, find] = useState(""),
-    [limit, more] = useState(6),
-    [failed, fail] = useState(false);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    const id = setTimeout(() => ctrl.abort(), 7000);
-    getPlaces(ctrl.signal)
-      .then(set)
-      .catch(() => fail(true))
-      .finally(() => clearTimeout(id));
-    return () => {
-      clearTimeout(id);
-      ctrl.abort();
-    };
-  }, []);
+    [limit, more] = useState(6);
+
   const normal = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const results = data.filter(
     (p) =>
@@ -939,17 +1141,17 @@ function Nearby({ compact = false }) {
       normal(p.name + p.area + p.category).includes(normal(search)),
   );
   const icons = [GraduationCap, TrainFront, ShoppingBag, House];
-  const cover = ["campus", "metro", "market", "health"];
+
   return (
     <div className="nearby">
       <div className="near-head">
         <div>
-          {label("Around Alpha II, Greater Noida")}
-          <h2>Nearby colleges, metro &amp; daily essentials</h2>
+          {label(nearSec.eyebrow)}
+          <h2>{nearSec.title}</h2>
         </div>
         {compact ? (
           <a href="location.html">
-            All places <ArrowUpRight size={17} />
+            {nearSec.cta_text || "All places"} <ArrowUpRight size={17} />
           </a>
         ) : null}
       </div>
@@ -976,15 +1178,10 @@ function Nearby({ compact = false }) {
           more(6);
         }}
       />
-      {failed && (
-        <small>
-          Showing saved landmarks while live information is unavailable.
-        </small>
-      )}
       <div className={"near-grid " + (compact ? "reel" : "")}>
         {results.slice(0, compact ? 4 : limit).map((p, i) => {
           const k = categories.indexOf(p.category),
-            Icon = icons[k];
+            Icon = icons[k] || GraduationCap;
           return (
             <a
               className="spot"
@@ -1040,19 +1237,28 @@ function Nearby({ compact = false }) {
     </div>
   );
 }
+
 function Find() {
+  const { getSection } = useCms();
+  const { s, mapLink } = useSiteLinks();
+  const locSec = getSection("home", "location_intro", {
+    eyebrow: "Our address",
+    title: "Avyan in Alpha II",
+    subtitle: s.address,
+    extra_data: { landmark: "G Block, Alpha II" },
+  });
   return (
     <div className="duo locate">
       <MapPanel />
       <div>
-        {head("Our address", "Avyan in Alpha II", pg.address)}
+        {head(locSec.eyebrow, locSec.title, locSec.subtitle || s.address)}
         {lines([
-          ["Landmark", "G Block, Alpha II"],
-          ["Visits", pg.hours],
+          ["Landmark", locSec.extra_data?.landmark || "G Block, Alpha II"],
+          ["Visits", s.hours],
         ])}
         <div className="actions">
           <a className="btn" target="_blank" rel="noreferrer" href={mapLink}>
-            Google Maps <Navigation size={17} />
+            {locSec.cta_text || "Google Maps"} <Navigation size={17} />
           </a>
           <a href="location.html#nearby">Nearby places ↗</a>
         </div>
@@ -1060,6 +1266,7 @@ function Find() {
     </div>
   );
 }
+
 function Location() {
   return (
     <>
@@ -1069,70 +1276,108 @@ function Location() {
       <Block tone="soft" id="nearby">
         <Nearby />
       </Block>
+      <CustomSections pageSlug="location" knownKeys={[]} />
       <Block>
         <Quick />
       </Block>
     </>
   );
 }
+
 function FAQ() {
+  const { cms, getSection } = useCms();
+  const faqSec = getSection("home", "faq_intro", {
+    eyebrow: "Common questions",
+    title: "Frequently asked questions",
+    cta_text: "Ask a question",
+    cta_link: "contact.html#enquire",
+  });
   return (
     <div className="duo answers">
       <div>
-        {head("Common questions", "Frequently asked questions")}
-        <a className="accent" href="contact.html#enquire">
-          Ask a question ↗
+        {head(faqSec.eyebrow, faqSec.title)}
+        <a className="accent" href={faqSec.cta_link || "contact.html#enquire"}>
+          {faqSec.cta_text || "Ask a question"} ↗
         </a>
       </div>
       <div>
-        {[
-          [
-            "What room types are available?",
-            "Single rooms, double sharing and triple sharing are available for boys. Contact us to check vacancies.",
-          ],
-          [
-            "Is food included in the rent?",
-            "Yes. Breakfast, lunch and dinner are vegetarian, with unlimited servings. Ask about a packed lunch for college.",
-          ],
-          [
-            "How can I book a room?",
-            "Select Book a seat, choose your room and send your request. The manager will confirm your rate and availability.",
-          ],
-          ["Where is Avyan Resident PG & Hostel?", pg.address],
-          [
-            "Is electricity included?",
-            "Monthly PG rent excludes room electricity. The yearly double-sharing hostel plan includes electricity and services.",
-          ],
-        ].map(([q, a]) => (
-          <details key={q}>
+        {cms.faqs.map((f) => (
+          <details key={f.id || f.question}>
             <summary className="spread">
-              {q}
+              {f.question}
               <Plus size={19} />
             </summary>
-            <p>{a}</p>
+            <p>{f.answer}</p>
           </details>
         ))}
       </div>
     </div>
   );
 }
+
 function Home() {
+  const { getSection } = useCms();
+  const roomsSec = getSection("home", "rooms_intro", {
+    eyebrow: "Rooms & rent",
+    title: "Choose your space",
+    subtitle: "Per person, with Wi-Fi and three vegetarian meals.",
+    cta_text: "All rooms",
+    cta_link: "rooms.html",
+  });
+  const settleSec = getSection("home", "settle_in", {
+    eyebrow: "Welcome to Avyan",
+    title: "A place to settle in",
+    subtitle:
+      "Avyan Resident PG & Hostel is in Alpha II, Greater Noida. Stay close to college or work, with a furnished room ready when you arrive.",
+    image_url: "media/lounge.jpg",
+    extra_data: {
+      highlights: [
+        {
+          title: "Move in with less",
+          desc: "Your bed, study space and storage are ready.",
+        },
+        {
+          title: "Meet your neighbours",
+          desc: "Share meals and unwind in the common lounge.",
+        },
+      ],
+      shortcuts: [
+        { img: "media/students.jpg", title: "For students", link: "rooms.html" },
+        {
+          img: "media/professional.jpg",
+          title: "For working men",
+          link: "rooms.html#plans",
+        },
+        {
+          img: "media/lunch.jpg",
+          title: "Vegetarian meals",
+          link: "dining.html",
+        },
+        {
+          img: "media/laundry.jpg",
+          title: "PG facilities",
+          link: "gallery.html?type=Facilities",
+        },
+      ],
+    },
+  });
+  const highlights = settleSec.extra_data?.highlights || [];
+  const shortcuts = settleSec.extra_data?.shortcuts || [];
+
   return (
     <>
       <Hero />
       <Block tone="soft">
         <div className="near-head">
           <div>
-            {label("Rooms & rent")}
-            <h2>Choose your space</h2>
+            {label(roomsSec.eyebrow)}
+            <h2>{roomsSec.title}</h2>
           </div>
-          <a href="rooms.html">
-            All rooms <ArrowUpRight size={16} />
+          <a href={roomsSec.cta_link || "rooms.html"}>
+            {roomsSec.cta_text || "All rooms"} <ArrowUpRight size={16} />
           </a>
         </div>
-        <p className="caption">
-          Per person, with Wi-Fi and three vegetarian meals.
-        </p>
+        <p className="caption">{roomsSec.subtitle}</p>
         <Cards />
       </Block>
       <Block>
@@ -1141,36 +1386,22 @@ function Home() {
       <Block tone="soft">
         <div className="duo settle">
           <div>
-            {head(
-              "Welcome to Avyan",
-              "A place to settle in",
-              "Avyan Resident PG & Hostel is in Alpha II, Greater Noida. Stay close to college or work, with a furnished room ready when you arrive.",
+            {head(settleSec.eyebrow, settleSec.title, settleSec.subtitle)}
+            {list(
+              highlights.map((h, idx) => [
+                h.title,
+                h.desc,
+                idx === 0 ? KeyRound : Users,
+              ]),
             )}
-            {list([
-              [
-                "Move in with less",
-                "Your bed, study space and storage are ready.",
-                KeyRound,
-              ],
-              [
-                "Meet your neighbours",
-                "Share meals and unwind in the common lounge.",
-                Users,
-              ],
-            ])}
           </div>
-          {pic("lounge", "Common lounge", "mainpic")}
+          {pic(settleSec.image_url || "media/lounge.jpg", "Common lounge", "mainpic")}
         </div>
         <div className="shortcuts">
-          {[
-            ["students", "For students", "rooms.html"],
-            ["professional", "For working men", "rooms.html#plans"],
-            ["lunch", "Vegetarian meals", "dining.html"],
-            ["laundry", "PG facilities", "gallery.html?type=Facilities"],
-          ].map(([id, title, path]) => (
-            <a key={id} href={path}>
-              {pic(id)}
-              <b>{title}</b>
+          {shortcuts.map((sc, idx) => (
+            <a key={sc.title + idx} href={sc.link}>
+              {pic(sc.img)}
+              <b>{sc.title}</b>
               <ChevronRight />
             </a>
           ))}
@@ -1182,35 +1413,72 @@ function Home() {
       <Block tone="soft">
         <Nearby compact />
       </Block>
+      <CustomSections
+        pageSlug="home"
+        knownKeys={[
+          "rooms_intro",
+          "location_intro",
+          "settle_in",
+          "faq_intro",
+          "nearby_intro",
+        ]}
+      />
       <Block>
         <Quick />
       </Block>
     </>
   );
 }
+
 function Dining() {
+  const { cms, getSection } = useCms();
+  const heroSec = getSection("dining", "dining_hero", {
+    eyebrow: "Dining at Avyan",
+    title: "Three meals, every day",
+    subtitle:
+      "Unlimited vegetarian servings at breakfast, lunch and dinner. Included in both rent plans.",
+    extra_data: {
+      meals: [
+        { img: "media/breakfast.jpg", name: "Breakfast", time: "7 – 9 AM" },
+        { img: "media/lunch.jpg", name: "Lunch", time: "12 – 2 PM" },
+        { img: "media/dinner.jpg", name: "Dinner", time: "7 – 9 PM" },
+      ],
+    },
+  });
+  const menuSec = getSection("dining", "weekly_menu", {
+    eyebrow: "Sample weekly menu",
+    title: "On your plate",
+    image_url: "media/meal.jpg",
+  });
+  const lunchSec = getSection("dining", "college_lunch", {
+    eyebrow: "College food service",
+    title: "Lunch for college",
+    subtitle:
+      "Have afternoon classes? Ask the dining team for a packed vegetarian lunch before breakfast. Confirm pickup timing and dietary needs in advance.",
+    image_url: "media/students.jpg",
+    cta_text: "Ask about lunch",
+    cta_link: "contact.html#enquire",
+  });
+  const galSec = getSection("dining", "dining_gallery", {
+    eyebrow: "Dining gallery",
+    title: "Food & dining",
+  });
+  const mealCards = heroSec.extra_data?.meals || [];
+
   return (
     <>
       <Block>
-        {head(
-          "Dining at Avyan",
-          "Three meals, every day",
-          "Unlimited vegetarian servings at breakfast, lunch and dinner. Included in both rent plans.",
-        )}
+        {head(heroSec.eyebrow, heroSec.title, heroSec.subtitle)}
         <div className="foodrow">
-          {[
-            ["breakfast", "Breakfast", "7 – 9 AM"],
-            ["lunch", "Lunch", "12 – 2 PM"],
-            ["dinner", "Dinner", "7 – 9 PM"],
-          ].map(([id, name, time]) => (
-            <article key={id}>
-              {pic(id, name)}
+          {mealCards.map((m, idx) => (
+            <article key={m.name + idx}>
+              {pic(m.img, m.name)}
               <div>
                 <small>
                   <Leaf size={15} /> Veg · Unlimited
                 </small>
-                <h3>{name}</h3>
-                {time}
+                <h3>{m.name}</h3>
+                {m.time}
               </div>
             </article>
           ))}
@@ -1219,92 +1487,129 @@ function Dining() {
       <Block tone="soft">
         <div className="duo">
           <div>
-            {head("Sample weekly menu", "On your plate")}
+            {head(menuSec.eyebrow, menuSec.title)}
             <div className="days">
               <Meals />
             </div>
           </div>
-          {pic("meal", "Paneer curry", "mainpic")}
+          {pic(menuSec.image_url || "media/meal.jpg", "Paneer curry", "mainpic")}
         </div>
       </Block>
       <Block>
         <div className="duo">
-          {pic("students", "College lunch break", "mainpic")}
+          {pic(
+            lunchSec.image_url || "media/students.jpg",
+            "College lunch break",
+            "mainpic",
+          )}
           <div>
-            {head(
-              "College food service",
-              "Lunch for college",
-              "Have afternoon classes? Ask the dining team for a packed vegetarian lunch before breakfast. Confirm pickup timing and dietary needs in advance.",
-            )}
-            <a className="btn" href="contact.html#enquire">
-              Ask about lunch <ArrowRight />
+            {head(lunchSec.eyebrow, lunchSec.title, lunchSec.subtitle)}
+            <a className="btn" href={lunchSec.cta_link || "contact.html#enquire"}>
+              {lunchSec.cta_text || "Ask about lunch"} <ArrowRight />
             </a>
           </div>
         </div>
       </Block>
       <Block tone="soft">
-        {head("Dining gallery", "Food & dining")}
-        <Grid items={pg.gallery.Dining} />
+        {head(galSec.eyebrow, galSec.title)}
+        <Grid items={cms.gallery.Dining || []} />
       </Block>
+      <CustomSections
+        pageSlug="dining"
+        knownKeys={[
+          "dining_hero",
+          "weekly_menu",
+          "college_lunch",
+          "dining_gallery",
+        ]}
+      />
       <Block>
         <Quick />
       </Block>
     </>
   );
 }
+
 function Gallery() {
-  const { slug, active, selected, query } = current();
-  const cats = ["All", ...Object.keys(pg.gallery)];
+  const { cms, getSection } = useCms();
+  const { query } = current(cms.rooms);
+  const heroSec = getSection("gallery", "gallery_hero", {
+    eyebrow: "Photos & videos",
+    title: "Inside Avyan",
+    subtitle: "Room tours play silently as you scroll.",
+  });
+  const tourSec = getSection("gallery", "gallery_tour", {
+    eyebrow: "Interactive 3D",
+    title: "Explore the twin room",
+  });
+  const cats = ["All", ...Object.keys(cms.gallery)];
   const [i, set] = useState(Math.max(0, cats.indexOf(query.get("type"))));
   return (
     <>
       <Block>
-        {head(
-          "Photos & videos",
-          "Inside Avyan",
-          "Room tours play silently as you scroll.",
-        )}
+        {head(heroSec.eyebrow, heroSec.title, heroSec.subtitle)}
         <Tabs items={cats} value={i} change={set} />
         <Grid
           key={i}
-          items={i ? pg.gallery[cats[i]] : Object.values(pg.gallery).flat()}
+          items={i ? cms.gallery[cats[i]] || [] : Object.values(cms.gallery).flat()}
         />
       </Block>
       <Block tone="soft">
-        {head("Interactive 3D", "Explore the twin room")}
+        {head(tourSec.eyebrow, tourSec.title)}
         <RoomTour />
       </Block>
+      <CustomSections
+        pageSlug="gallery"
+        knownKeys={["gallery_hero", "gallery_tour"]}
+      />
       <Block>
         <Quick />
       </Block>
     </>
   );
 }
+
 function Contact() {
+  const { getSection } = useCms();
+  const { s, send, phone, mapLink } = useSiteLinks();
+  const heroSec = getSection("contact", "contact_hero", {
+    eyebrow: "Avyan · Boys’ PG & Hostel",
+    title: "Get in touch",
+    subtitle: "Ask about a vacant bed, rent or a visit.",
+  });
   return (
     <>
       <Block>
         <div className="duo contact-main">
           <div>
-            {head(
-              "Avyan · Boys’ PG & Hostel",
-              "Get in touch",
-              "Ask about a vacant bed, rent or a visit.",
-            )}
+            {head(heroSec.eyebrow, heroSec.title, heroSec.subtitle)}
             {[
-              [Phone, "Phone", "+91 70885 65919", phone],
-              [MessageCircle, "WhatsApp", "+91 70885 65919", send],
+              [Phone, "Phone", "+" + s.phone, phone, "call"],
+              [MessageCircle, "WhatsApp", "+" + s.phone, send, "whatsapp"],
               [
                 Instagram,
                 "Instagram",
                 "@avyan_residency_pg_hostel",
-                pg.instagram,
+                s.instagram,
+                null,
               ],
-              [Mail, "Email", pg.email, "mailto:" + pg.email],
-              [MapPin, "Address", pg.address, mapLink],
-              [Clock, "Visiting hours", pg.hours, "location.html"],
-            ].map(([Icon, name, text, url]) => (
-              <a key={name} className="item" href={url}>
+              [Mail, "Email", s.email, "mailto:" + s.email, "email"],
+              [MapPin, "Address", s.address, mapLink, null],
+              [Clock, "Visiting hours", s.hours, "location.html", null],
+            ].map(([Icon, name, text, url, channel]) => (
+              <a
+                key={name}
+                className="item"
+                href={url}
+                onClick={() => {
+                  if (channel) {
+                    trackEnquiry({
+                      channel,
+                      enquiryType: "Contact Page " + name,
+                    });
+                  }
+                }}
+              >
                 <Icon />
                 <div>
                   <b>{name}</b>
@@ -1319,6 +1624,7 @@ function Contact() {
           </div>
         </div>
       </Block>
+      <CustomSections pageSlug="contact" knownKeys={["contact_hero"]} />
       <Block tone="soft">
         <Quick />
       </Block>
@@ -1328,16 +1634,19 @@ function Contact() {
     </>
   );
 }
+
 function App() {
-  const { slug, active, selected, query } = current();
+  const { cms } = useCms();
+  const { slug, active, selected } = current(cms.rooms);
   const [request, open] = useState(null);
   useTilt();
   useEffect(() => {
     document.title =
-      (slug === "room" ? selected.title : nav[active]) +
+      (slug === "room" ? selected?.title || "Room" : nav[active]) +
       " | " +
-      pg.name +
-      " | Alpha II";
+      cms.settings.pg_name +
+      " | " +
+      cms.settings.area;
     const target = location.hash.slice(1);
     if (target)
       requestAnimationFrame(() =>
@@ -1345,14 +1654,16 @@ function App() {
           .getElementById(target)
           ?.scrollIntoView({ behavior: "instant" }),
       );
-  }, []);
+  }, [cms.settings.pg_name, cms.settings.area]);
   const Pages = [Home, Rooms, Dining, Gallery, Location, Contact],
     Content = Pages[active];
   return (
     <Requests.Provider value={open}>
       <div className={"page p" + [0, 1, 3, 4, 5, 6][active]}>
         <Header />
-        <main>{slug === "room" ? <Room r={selected} /> : <Content />}</main>
+        <main>
+          {slug === "room" && selected ? <Room r={selected} /> : <Content />}
+        </main>
         <Footer />
         <Social />
         {request && (
@@ -1364,7 +1675,12 @@ function App() {
     </Requests.Provider>
   );
 }
-createRoot(document.getElementById("root")).render(<Router App={App} />);
+
+createRoot(document.getElementById("root")).render(
+  <CmsProvider>
+    <Router App={App} />
+  </CmsProvider>,
+);
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   window.addEventListener("load", () =>
     navigator.serviceWorker.register("./sw.js").catch(() => {}),

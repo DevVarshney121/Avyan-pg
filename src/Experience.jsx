@@ -9,6 +9,7 @@ import {
   Mail,
 } from "lucide-react";
 import { pg } from "./property";
+import { trackEnquiry, trackPageView } from "./supabase";
 
 export function Whats() {
   return (
@@ -94,6 +95,12 @@ export function Social() {
           pg.phone +
           "?text=" +
           encodeURIComponent("Hi Avyan, are beds available in Alpha II?")
+        }
+        onClick={() =>
+          trackEnquiry({
+            channel: "whatsapp",
+            enquiryType: "Floating WhatsApp Dock",
+          })
         }
       >
         <Whats />
@@ -309,6 +316,7 @@ export function Router({ App }) {
     };
   }, []);
   React.useLayoutEffect(() => {
+    trackPageView(location.pathname + location.search);
     window.scrollTo({ top: history.state?.y ?? 0, behavior: "instant" });
     document
       .querySelector(".rail")
