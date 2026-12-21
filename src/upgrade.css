@@ -282,10 +282,10 @@ dialog {
 @media (prefers-reduced-motion: no-preference) {
   .enter {
     opacity: 0;
-    translate: 0 20px;
+    translate: 0 13px;
     transition:
-      opacity 0.55s,
-      translate 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+      opacity 0.34s,
+      translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   .enter.appeared {
     opacity: 1;
@@ -405,28 +405,16 @@ dialog {
   background: repeating-linear-gradient(90deg, #396f50 0 7px, #1d493b 7px 11px);
 }
 @media (max-width: 950px) {
-  .toolsbar .socials {
-    display: flex;
-    position: static;
-    gap: 5px;
-  }
   .toolsbar {
     gap: 5px;
   }
 }
 @media (max-width: 410px) {
-  .toolsbar .signin {
-    display: none;
-  }
-  .footlogin {
-    display: inline;
-  }
   header .toolsbar .btn {
     padding: 0 10px;
   }
 }
 @media (max-width: 355px) {
-  .toolsbar .socials a,
   .toolsbar .req {
     width: 31px;
     min-height: 31px;
@@ -435,5 +423,108 @@ dialog {
   }
   header .toolsbar .btn {
     padding: 0 7px;
+  }
+}
+.socials a:first-child {
+  background: radial-gradient(
+    circle at 25% 102%,
+    #ffd676 3%,
+    #ff7735 24%,
+    #ed205e 48%,
+    #c11ca5 70%,
+    #5751d9 96%
+  );
+  color: white;
+}
+.socials a:last-child {
+  background: linear-gradient(#37d96c, #10b857);
+  color: white;
+}
+.socials a {
+  height: 45px;
+  width: 45px;
+  box-shadow:
+    0 4px 12px #0004,
+    inset 0 1px 0 #ffffff30;
+}
+.socials svg {
+  width: 25px;
+  height: 25px;
+}
+.socials a:first-child svg {
+  stroke-width: 2.15;
+}
+.socials a:active {
+  transform: scale(0.94);
+}
+.socials {
+  bottom: clamp(24px, 6vh, 74px);
+  right: 14px;
+}
+.photos article span {
+  justify-content: center;
+  text-align: center;
+  text-wrap: balance;
+}
+.photos article span svg:last-child {
+  margin: 0;
+  flex-shrink: 0;
+}
+.p4 .block > .heading2,
+.p1 .block > .heading2 {
+  text-align: center;
+  margin-inline: auto;
+  text-wrap: balance;
+}
+.p4 .heading2 :is(.eyebrow, p),
+.p1 .block > .heading2 :is(.eyebrow, p) {
+  justify-content: center;
+  margin-inline: auto;
+}
+.p4 .block > .tabs,
+.p1 #plans .tabs {
+  justify-content: center;
+}
+.rail {
+  overscroll-behavior-x: contain;
+}
+.rail .stay {
+  scroll-snap-stop: always;
+}
+html {
+  scroll-padding-top: 88px;
+  scroll-padding-bottom: 24px;
+}
+@media (max-width: 950px) {
+  html {
+    scroll-padding-bottom: calc(85px + env(safe-area-inset-bottom));
+  }
+  .socials {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    right: 9px;
+    gap: 8px;
+    transform: translateY(var(--lift, 0px));
+  }
+  .socials a {
+    width: 41px;
+    height: 41px;
+  }
+  .socials svg {
+    width: 23px;
+    height: 23px;
+  }
+  .socials.moving:not(:focus-within) {
+    opacity: 0.38;
+    pointer-events: none;
+  }
+  body:has(input:focus, textarea:focus, .installer) .socials {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .socials {
+    transition:
+      opacity 0.16s,
+      transform 0.2s ease-out;
   }
 }

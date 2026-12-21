@@ -20,18 +20,65 @@ export function Whats() {
       aria-hidden="true"
     >
       <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        d="M4.1 17.2a9.3 9.3 0 1 1 3.2 3L2.8 21.4Z"
+        fillRule="evenodd"
+        d="M12 1a10.94 10.94 0 0 0-9.45 16.45L1 23l5.7-1.49A10.97 10.97 0 1 0 12 1Zm0 1.91a9.06 9.06 0 1 1-4.68 16.83l-.35-.2-3.25.86.87-3.17-.22-.36A9.06 9.06 0 0 1 12 2.91Z"
       />
-      <path d="M8 6.8q1.1-.3 1.4.4l1 2.2c.3.7-.9 1.3-1 1.8q1.1 2.2 3.9 3.4c.5-.1 1-1.7 1.7-1.5l2.4 1.2q.4.2.1 1.3-.6 1.9-3 1.7C10 16.8 5 11.1 6.9 7.9Z" />
+      <path
+        d="M8.1 6.55c-.31 0-.68.1-.98.44-.35.38-1.2 1.2-1.2 2.87 0 1.68 1.22 3.28 1.4 3.5.16.24 2.4 3.67 5.8 5.05 2.85 1.14 3.43.85 4.05.79.62-.06 2-.82 2.29-1.62.28-.8.28-1.49.19-1.63-.08-.14-.31-.23-.65-.4l-2.34-1.11c-.31-.12-.54-.17-.77.17-.23.34-.88 1.11-1.08 1.34-.2.23-.4.26-.74.09-.34-.18-1.44-.53-2.74-1.69-1.01-.9-1.7-2.01-1.9-2.36-.2-.34-.02-.52.15-.69.16-.15.34-.4.51-.59.17-.2.23-.34.34-.57.12-.23.06-.43-.03-.6-.08-.17-.77-1.85-1.05-2.54-.28-.66-.56-.56-.77-.57Z"
+        transform="translate(.65 .3) scale(.91)"
+      />
     </svg>
   );
 }
 export function Social() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dock = ref.current;
+    let timer;
+    function place() {
+      dock.classList.remove("moving");
+      if (innerWidth > 950) return;
+      const x = innerWidth - 28;
+      const base = innerHeight - parseFloat(getComputedStyle(dock).bottom);
+      const obstacles = Array.from(
+        document.querySelectorAll(
+          "main button,main a,main input,main select,main summary, .photos span, footer a",
+        ),
+      )
+        .map((n) => n.getBoundingClientRect())
+        .filter(
+          (r) => r.right > x - 22 && r.bottom > base - 250 && r.top < base,
+        );
+      let lift = 0;
+      while (
+        lift < 150 &&
+        obstacles.some(
+          (r) =>
+            r.top < base - lift + 3 &&
+            r.bottom > base - lift - dock.offsetHeight - 3,
+        )
+      )
+        lift += 10;
+      dock.style.setProperty("--lift", lift < 150 ? -lift + "px" : "0px");
+    }
+    function moving() {
+      dock.classList.add("moving");
+      clearTimeout(timer);
+      timer = setTimeout(place, 145);
+    }
+    const resize = new ResizeObserver(place);
+    resize.observe(document.querySelector("main"));
+    window.addEventListener("scroll", moving, { passive: true });
+    window.addEventListener("resize", moving);
+    return () => {
+      resize.disconnect();
+      clearTimeout(timer);
+      window.removeEventListener("scroll", moving);
+      window.removeEventListener("resize", moving);
+    };
+  }, []);
   return (
-    <aside className="socials">
+    <aside ref={ref} aria-label="Social links" className="socials">
       <a
         aria-label="Instagram"
         href={pg.instagram}
@@ -243,6 +290,14 @@ export function Router({ App }) {
         else scrollTo(0, 0);
         return;
       }
+      history.replaceState(
+        {
+          ...history.state,
+          y: scrollY,
+          rail: document.querySelector(".rail")?.scrollLeft,
+        },
+        "",
+      );
       history.pushState(null, "", u);
       update();
     }
@@ -254,7 +309,10 @@ export function Router({ App }) {
     };
   }, []);
   React.useLayoutEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: history.state?.y ?? 0, behavior: "instant" });
+    document
+      .querySelector(".rail")
+      ?.scrollTo({ left: history.state?.rail ?? 0, behavior: "instant" });
     const io = new IntersectionObserver(
       (es) =>
         es.forEach((e) => {
@@ -263,16 +321,14 @@ export function Router({ App }) {
             io.unobserve(e.target);
           }
         }),
-      { threshold: 0, rootMargin: "0px 0px 40px" },
+      { threshold: 0, rootMargin: "0px 0px 110px" },
     );
-    document
-      .querySelectorAll(".block,.stay,.foodrow article,.locate,.photos,.nearby")
-      .forEach((el) => {
-        if (el.getBoundingClientRect().top > innerHeight) {
-          el.classList.add("enter");
-          io.observe(el);
-        }
-      });
+    document.querySelectorAll(".block").forEach((el) => {
+      if (el.getBoundingClientRect().top > innerHeight) {
+        el.classList.add("enter");
+        io.observe(el);
+      }
+    });
     return () => io.disconnect();
   }, [path]);
   return (

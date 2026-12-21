@@ -535,7 +535,6 @@ function Header() {
           ))}
         </nav>
         <div className="toolsbar">
-          <Social />
           <a className="req" href={phone} aria-label="Call 70885 65919">
             <Phone size={15} />
             <span>Call now</span>
@@ -620,7 +619,9 @@ function Rail({ children, title }) {
         ((el.scrollWidth - el.clientWidth) * Array.from(items).indexOf(next)) /
           (items.length - 1),
       ),
-      behavior: "smooth",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
     });
   };
   return (
@@ -1353,6 +1354,7 @@ function App() {
         <Header />
         <main>{slug === "room" ? <Room r={selected} /> : <Content />}</main>
         <Footer />
+        <Social />
         {request && (
           <Modal title={actions[request.type]} close={() => open(null)}>
             <Form {...request} />
