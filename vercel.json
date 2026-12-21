@@ -1,5 +1,12 @@
 {
+  "cleanUrls": true,
   "rewrites": [
-    { "source": "/HappyBirthday", "destination": "/index.html" }
+    { "source": "/devadmin", "destination": "/index.html" },
+    { "source": "/rooms", "destination": "/rooms.html" },
+    { "source": "/dining", "destination": "/dining.html" },
+    { "source": "/gallery", "destination": "/gallery.html" },
+    { "source": "/location", "destination": "/location.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/room", "destination": "/room.html" }
   ]
 }

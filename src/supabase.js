@@ -41,7 +41,9 @@ function getSessionId() {
 function detectTrafficSource(referrer, utmSource) {
   const ref = (referrer || "").toLowerCase();
   const utm = (utmSource || "").toLowerCase();
-  if (utm.includes("google") || ref.includes("google.")) return "google";
+  if (utm.includes("maps") || ref.includes("maps.google") || ref.includes("goo.gl/maps"))
+    return "google_maps";
+  if (utm.includes("google") || ref.includes("google.")) return "google_search";
   if (utm.includes("instagram") || ref.includes("instagram.")) return "instagram";
   if (utm.includes("whatsapp") || ref.includes("whatsapp") || ref.includes("wa.me"))
     return "whatsapp";
@@ -59,6 +61,7 @@ function detectTrafficSource(referrer, utmSource) {
 
 export async function trackPageView(pagePath) {
   try {
+    if ((pagePath || "").includes("devadmin")) return;
     const sid = getSessionId();
     const key = "avyan_pv_" + pagePath;
     if (sessionStorage.getItem(key)) return;

@@ -123,7 +123,7 @@ function Modal({ close, title, children }) {
 }
 
 const nav = ["Home", "Rooms", "Dining", "Gallery", "Location", "Contact"];
-const links = nav.map((n, i) => (i ? n.toLowerCase() + ".html" : "./"));
+const links = ["/", "/rooms", "/dining", "/gallery", "/location", "/contact"];
 const actions = ["Request call", "Book a seat", "Sign in"];
 const Requests = React.createContext(null);
 
@@ -134,13 +134,14 @@ function useSiteLinks() {
     "https://wa.me/" + s.phone + "?text=" + encodeURIComponent(text);
   const send = s.phone
     ? wa("Hi Avyan, are beds available?")
-    : "contact.html#enquire";
-  const phone = s.phone ? "tel:+" + s.phone : "contact.html#enquire";
+    : "/contact#enquire";
+  const phone = s.phone ? "tel:+" + s.phone : "/contact#enquire";
   return { s, wa, send, phone, mapLink: s.map_url };
 }
 
 function current(rooms) {
   const slug = location.pathname
+    .replace(/\/+$/, "")
     .split("/")
     .pop()
     .replace(/\.html$/, "");
@@ -166,7 +167,7 @@ const pic = (src, alt = "", style = "") => (
     alt={alt}
   />
 );
-const details = (r) => "room.html?id=" + r.id;
+const details = (r) => "/room?id=" + r.id;
 
 function Hero() {
   const { cms } = useCms();
@@ -183,7 +184,7 @@ function Hero() {
     <section id="Home">
       <div className="hero wrap">
         <div className="pitch">
-          <a className="eyebrow" href={"location.html"}>
+          <a className="eyebrow" href={"/location"}>
             <MapPin size={17} />
             {s.hero_eyebrow || s.area}
           </a>
@@ -200,7 +201,7 @@ function Hero() {
             )}
           </p>
           <div className="actions">
-            <a className="btn" href={"rooms.html"}>
+            <a className="btn" href={"/rooms"}>
               {s.hero_cta_text || "Explore rooms"} <ArrowRight />
             </a>
             <a
@@ -240,7 +241,7 @@ function Hero() {
               </div>
             </a>
           )}
-          <a className="float photo-link" href="gallery.html">
+          <a className="float photo-link" href="/gallery">
             <img
               src={resolveMediaUrl(s.hero_image || "media/twin.jpg")}
               alt="Twin bedroom"
@@ -391,217 +392,97 @@ function Action({ type = 1, room, children, style = "btn", plan }) {
   );
 }
 
-function SignInForm({ onSuccess }) {
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [mode, setMode] = useState("login"); // login | forgot
-  const [verifyBy, setVerifyBy] = useState("dob"); // dob | old_password
-  const [dob, setDob] = useState("");
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [notice, setNotice] = useState("");
+function SignInForm() {
+  const [user, setUser] = useState(null);
+  const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e) {
-    e.preventDefault();
-    setNotice("");
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user && session.user.email !== "avyanpg@gmail.com") {
+        setUser(session.user);
+      }
+    });
+  }, []);
+
+  async function handleGoogleLogin() {
+    setErr("");
     setBusy(true);
     try {
-      if (mode === "forgot") {
-        const { error: resetErr } = await supabase.rpc("reset_admin_password", {
-          p_username: identifier.trim(),
-          p_dob: verifyBy === "dob" ? dob.trim() : "",
-          p_old_password: verifyBy === "old_password" ? oldPassword : "",
-          p_new_password: newPassword,
-        });
-        if (resetErr) throw new Error("Unable to verify details. Please check your input.");
-        setNotice("Password updated. Please sign in.");
-        setMode("login");
-        setPassword("");
-        setDob("");
-        setOldPassword("");
-        setNewPassword("");
-      } else {
-        const { data: resolvedEmail, error: rpcErr } = await supabase.rpc(
-          "resolve_admin_login",
-          { p_username: identifier.trim() },
-        );
-        if (rpcErr || !resolvedEmail) {
-          throw new Error(
-            "Invalid credentials or resident sign-in is currently invite-only. You can enquire without an account.",
-          );
-        }
-        const { error: authErr } = await supabase.auth.signInWithPassword({
-          email: resolvedEmail,
-          password,
-        });
-        if (authErr) {
-          throw new Error(
-            "Invalid credentials or resident sign-in is currently invite-only. You can enquire without an account.",
-          );
-        }
-        if (onSuccess) onSuccess();
-        history.pushState(null, "", "/HappyBirthday");
-        window.dispatchEvent(new PopStateEvent("popstate"));
-      }
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + window.location.pathname,
+        },
+      });
+      if (error) throw error;
     } catch (ex) {
-      setNotice(
+      setErr(
         ex.message ||
-          "Resident sign-in is currently invite-only. You can enquire without an account.",
+          "Google sign-in is being configured. Please try again shortly.",
       );
-    } finally {
       setBusy(false);
     }
   }
 
+  if (user) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <p style={{ margin: 0 }}>
+          Signed in as <b>{user.email}</b>
+        </p>
+        <button
+          type="button"
+          className="req"
+          onClick={async () => {
+            await supabase.auth.signOut();
+            setUser(null);
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {mode === "login" && (
-        <>
-          <button
-            type="button"
-            className="req"
-            style={{ width: "100%", justifyContent: "center", gap: 10 }}
-            onClick={() =>
-              setNotice("Continue with Google for residents is coming soon.")
-            }
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.52 12.27c0-.85-.08-1.68-.22-2.47H12v4.68h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83Z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.96-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24Z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.3a7.2 7.2 0 0 1 0-4.6V6.59H1.27a12 12 0 0 0 0 10.82l4.01-3.11Z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.27 6.59l4.01 3.11C6.23 6.86 8.88 4.75 12 4.75Z"
-              />
-            </svg>
-            Continue with Google
-          </button>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              fontSize: 12,
-              opacity: 0.65,
-            }}
-          >
-            <span style={{ flex: 1, height: 1, background: "currentColor", opacity: 0.25 }} />
-            <span>or sign in with email</span>
-            <span style={{ flex: 1, height: 1, background: "currentColor", opacity: 0.25 }} />
-          </div>
-        </>
-      )}
-
-      <form className="shortform" onSubmit={submit}>
-        <label>
-          Email
-          <input
-            type="text"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="you@example.com"
-            autoComplete="username"
-            required
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <p style={{ margin: 0, opacity: 0.8, fontSize: 14 }}>
+        Sign in with your Google account to manage your Avyan PG enquiries and
+        resident profile.
+      </p>
+      <button
+        type="button"
+        className="btn"
+        style={{ width: "100%", justifyContent: "center", gap: 10 }}
+        disabled={busy}
+        onClick={handleGoogleLogin}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="#4285F4"
+            d="M23.52 12.27c0-.85-.08-1.68-.22-2.47H12v4.68h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83Z"
           />
-        </label>
-
-        {mode === "login" ? (
-          <label>
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              autoComplete="current-password"
-              required
-            />
-          </label>
-        ) : (
-          <>
-            <label>
-              Verify using
-              <select
-                value={verifyBy}
-                onChange={(e) => setVerifyBy(e.target.value)}
-              >
-                <option value="dob">Date of Birth (DD-MM-YYYY)</option>
-                <option value="old_password">Old Password</option>
-              </select>
-            </label>
-            {verifyBy === "dob" ? (
-              <label>
-                Date of Birth
-                <input
-                  type="text"
-                  value={dob}
-                  onChange={(e) => setDob(e.target.value)}
-                  placeholder="DD-MM-YYYY"
-                  required
-                />
-              </label>
-            ) : (
-              <label>
-                Old Password
-                <input
-                  type="password"
-                  value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                  placeholder="Enter old password"
-                  required
-                />
-              </label>
-            )}
-            <label>
-              New Password
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min 6 characters"
-                minLength={6}
-                required
-              />
-            </label>
-          </>
-        )}
-
-        {notice && (
-          <p role="status" style={{ fontSize: 13, margin: "4px 0" }}>
-            {notice}
-          </p>
-        )}
-
-        <div className="channels">
-          <button
-            type="button"
-            className="req"
-            onClick={() => {
-              setNotice("");
-              setMode(mode === "forgot" ? "login" : "forgot");
-            }}
-          >
-            {mode === "forgot" ? "Back" : "Forgot password?"}
-          </button>
-          <button className="btn" disabled={busy}>
-            {busy
-              ? "Please wait…"
-              : mode === "forgot"
-                ? "Update password"
-                : "Sign in"}
-          </button>
-        </div>
-      </form>
+          <path
+            fill="#34A853"
+            d="M12 24c3.24 0 5.96-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24Z"
+          />
+          <path
+            fill="#FBBC05"
+            d="M5.28 14.3a7.2 7.2 0 0 1 0-4.6V6.59H1.27a12 12 0 0 0 0 10.82l4.01-3.11Z"
+          />
+          <path
+            fill="#EA4335"
+            d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.27 6.59l4.01 3.11C6.23 6.86 8.88 4.75 12 4.75Z"
+          />
+        </svg>
+        {busy ? "Connecting to Google…" : "Continue with Google"}
+      </button>
+      {err && (
+        <p role="alert" style={{ fontSize: 13, margin: 0 }}>
+          {err}
+        </p>
+      )}
     </div>
   );
 }
@@ -810,7 +691,7 @@ function Header() {
   return (
     <header className={active ? "solid" : ""}>
       <div className="wrap spread">
-        <a href="./">
+        <a href="/">
           <Brand name={s.pg_name} />
         </a>
         <nav>
@@ -852,7 +733,7 @@ function Footer() {
       <footer>
         <div className="wrap">
           <div className="spread">
-            <a href="./">
+            <a href="/">
               <Brand name={s.pg_name} />
             </a>
             <div className="links">
@@ -1178,7 +1059,7 @@ function Room({ r }) {
   return (
     <>
       <Block>
-        <a className="back" href="rooms.html">
+        <a className="back" href="/rooms">
           <ArrowLeft size={16} /> All rooms
         </a>
         <div className="duo">
@@ -1224,8 +1105,8 @@ function Room({ r }) {
           ))}
         </div>
         <div className="actions">
-          <a href="gallery.html?type=Facilities">See facility photos ↗</a>
-          <a href="location.html">View location ↗</a>
+          <a href="/gallery?type=Facilities">See facility photos ↗</a>
+          <a href="/location">View location ↗</a>
         </div>
       </Block>
       <Block tone="soft">
@@ -1361,7 +1242,7 @@ function Nearby({ compact = false }) {
           <h2>{nearSec.title}</h2>
         </div>
         {compact ? (
-          <a href="location.html">
+          <a href="/location">
             {nearSec.cta_text || "All places"} <ArrowUpRight size={17} />
           </a>
         ) : null}
@@ -1471,7 +1352,7 @@ function Find() {
           <a className="btn" target="_blank" rel="noreferrer" href={mapLink}>
             {locSec.cta_text || "Google Maps"} <Navigation size={17} />
           </a>
-          <a href="location.html#nearby">Nearby places ↗</a>
+          <a href="/location#nearby">Nearby places ↗</a>
         </div>
       </div>
     </div>
@@ -1501,13 +1382,13 @@ function FAQ() {
     eyebrow: "Common questions",
     title: "Frequently asked questions",
     cta_text: "Ask a question",
-    cta_link: "contact.html#enquire",
+    cta_link: "/contact#enquire",
   });
   return (
     <div className="duo answers">
       <div>
         {head(faqSec.eyebrow, faqSec.title)}
-        <a className="accent" href={faqSec.cta_link || "contact.html#enquire"}>
+        <a className="accent" href={faqSec.cta_link || "/contact#enquire"}>
           {faqSec.cta_text || "Ask a question"} ↗
         </a>
       </div>
@@ -1533,7 +1414,7 @@ function Home() {
     title: "Choose your space",
     subtitle: "Per person, with Wi-Fi and three vegetarian meals.",
     cta_text: "All rooms",
-    cta_link: "rooms.html",
+    cta_link: "/rooms",
   });
   const settleSec = getSection("home", "settle_in", {
     eyebrow: "Welcome to Avyan",
@@ -1553,21 +1434,21 @@ function Home() {
         },
       ],
       shortcuts: [
-        { img: "media/students.jpg", title: "For students", link: "rooms.html" },
+        { img: "media/students.jpg", title: "For students", link: "/rooms" },
         {
           img: "media/professional.jpg",
           title: "For working men",
-          link: "rooms.html#plans",
+          link: "/rooms#plans",
         },
         {
           img: "media/lunch.jpg",
           title: "Vegetarian meals",
-          link: "dining.html",
+          link: "/dining",
         },
         {
           img: "media/laundry.jpg",
           title: "PG facilities",
-          link: "gallery.html?type=Facilities",
+          link: "/gallery?type=Facilities",
         },
       ],
     },
@@ -1584,7 +1465,7 @@ function Home() {
             {label(roomsSec.eyebrow)}
             <h2>{roomsSec.title}</h2>
           </div>
-          <a href={roomsSec.cta_link || "rooms.html"}>
+          <a href={roomsSec.cta_link || "/rooms"}>
             {roomsSec.cta_text || "All rooms"} <ArrowUpRight size={16} />
           </a>
         </div>
@@ -1668,7 +1549,7 @@ function Dining() {
       "Have afternoon classes? Ask the dining team for a packed vegetarian lunch before breakfast. Confirm pickup timing and dietary needs in advance.",
     image_url: "media/students.jpg",
     cta_text: "Ask about lunch",
-    cta_link: "contact.html#enquire",
+    cta_link: "/contact#enquire",
   });
   const galSec = getSection("dining", "dining_gallery", {
     eyebrow: "Dining gallery",
@@ -1715,7 +1596,7 @@ function Dining() {
           )}
           <div>
             {head(lunchSec.eyebrow, lunchSec.title, lunchSec.subtitle)}
-            <a className="btn" href={lunchSec.cta_link || "contact.html#enquire"}>
+            <a className="btn" href={lunchSec.cta_link || "/contact#enquire"}>
               {lunchSec.cta_text || "Ask about lunch"} <ArrowRight />
             </a>
           </div>
@@ -1806,7 +1687,7 @@ function Contact() {
               ],
               [Mail, "Email", s.email, "mailto:" + s.email, "email"],
               [MapPin, "Address", s.address, mapLink, null],
-              [Clock, "Visiting hours", s.hours, "location.html", null],
+              [Clock, "Visiting hours", s.hours, "/location", null],
             ].map(([Icon, name, text, url, channel]) => (
               <a
                 key={name}
@@ -1846,33 +1727,51 @@ function Contact() {
   );
 }
 
+function useSecurityLock() {
+  useEffect(() => {
+    const onContext = (e) => {
+      if (!e.target.closest("input, textarea")) e.preventDefault();
+    };
+    const onKeyDown = (e) => {
+      const k = (e.key || "").toLowerCase();
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (
+        k === "f12" ||
+        (ctrl && (k === "u" || k === "s")) ||
+        (ctrl && e.shiftKey && (k === "i" || k === "j" || k === "c")) ||
+        (ctrl && (k === "+" || k === "-" || k === "=" || k === "0"))
+      ) {
+        e.preventDefault();
+        return false;
+      }
+    };
+    const onWheel = (e) => {
+      if (e.ctrlKey) e.preventDefault();
+    };
+    document.addEventListener("contextmenu", onContext);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      document.removeEventListener("contextmenu", onContext);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("wheel", onWheel);
+    };
+  }, []);
+}
+
 function App() {
   const { cms } = useCms();
   const { slug, active, selected } = current(cms.rooms);
   const [request, open] = useState(null);
-  const [isAdminAuthed, setIsAdminAuthed] = useState(false);
 
-  const isHappyBirthday =
-    location.pathname.replace(/\/+$/, "").endsWith("/HappyBirthday") ||
-    location.search.includes("HappyBirthday");
+  const isDevAdmin = location.pathname
+    .replace(/\/+$/, "")
+    .endsWith("/devadmin");
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setIsAdminAuthed(
-        session?.user?.email?.toLowerCase() === "avyanpg@gmail.com",
-      );
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_ev, session) => {
-      setIsAdminAuthed(
-        session?.user?.email?.toLowerCase() === "avyanpg@gmail.com",
-      );
-    });
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
+  useSecurityLock();
   useTilt();
   useEffect(() => {
-    if (isHappyBirthday && isAdminAuthed) return;
+    if (isDevAdmin) return;
     document.title =
       (slug === "room" ? selected?.title || "Room" : nav[active]) +
       " | " +
@@ -1886,14 +1785,14 @@ function App() {
           .getElementById(target)
           ?.scrollIntoView({ behavior: "instant" }),
       );
-  }, [cms.settings.pg_name, cms.settings.area, isHappyBirthday, isAdminAuthed]);
+  }, [cms.settings.pg_name, cms.settings.area, isDevAdmin]);
 
-  if (isHappyBirthday && isAdminAuthed) {
+  if (isDevAdmin) {
     return (
       <Suspense fallback={<div style={{ padding: 24 }}>Loading…</div>}>
         <AdminApp
           onExit={() => {
-            history.pushState(null, "", "./");
+            history.pushState(null, "", "/");
             window.dispatchEvent(new PopStateEvent("popstate"));
           }}
         />

@@ -7,8 +7,21 @@ import {
   Users,
   Trash2,
   RefreshCw,
+  MapPin,
+  Instagram,
+  Activity,
 } from "lucide-react";
 import { supabase } from "../supabase";
+
+const SOURCE_LABELS = {
+  google_search: { label: "Google Search", icon: Globe, tone: "green" },
+  google: { label: "Google Search", icon: Globe, tone: "green" },
+  google_maps: { label: "Google Maps", icon: MapPin, tone: "amber" },
+  instagram: { label: "Instagram", icon: Instagram, tone: "" },
+  whatsapp: { label: "WhatsApp", icon: MessageCircle, tone: "green" },
+  direct: { label: "Direct URL", icon: Activity, tone: "" },
+  other: { label: "Other Websites", icon: Globe, tone: "" },
+};
 
 export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
   const [channelFilter, setChannelFilter] = useState("all");
@@ -16,22 +29,27 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
 
   const stats = useMemo(() => {
     const totalVisits = traffic.length;
-    const googleVisits = traffic.filter((t) => t.source === "google").length;
+    const isGoogle = (s) => s === "google" || s === "google_search";
+    const googleSearchVisits = traffic.filter((t) => isGoogle(t.source)).length;
+    const googleMapsVisits = traffic.filter((t) => t.source === "google_maps").length;
+    const instaVisits = traffic.filter((t) => t.source === "instagram").length;
     const uniqueSessions = new Set(traffic.map((t) => t.session_id).filter(Boolean)).size;
 
     const totalEnq = enquiries.length;
     const waCount = enquiries.filter((e) => e.channel === "whatsapp").length;
     const callCount = enquiries.filter((e) => e.channel === "call").length;
-    const emailCount = enquiries.filter((e) => e.channel === "email" || e.channel === "form").length;
+    const emailCount = enquiries.filter(
+      (e) => e.channel === "email" || e.channel === "form",
+    ).length;
 
-    // Day-wise aggregation (last 14 days)
     const dayMap = {};
     traffic.forEach((t) => {
       const d = t.visit_date || (t.created_at || "").slice(0, 10);
       if (!d) return;
-      if (!dayMap[d]) dayMap[d] = { date: d, total: 0, google: 0, sessions: new Set() };
+      if (!dayMap[d])
+        dayMap[d] = { date: d, total: 0, google: 0, sessions: new Set() };
       dayMap[d].total += 1;
-      if (t.source === "google") dayMap[d].google += 1;
+      if (isGoogle(t.source) || t.source === "google_maps") dayMap[d].google += 1;
       if (t.session_id) dayMap[d].sessions.add(t.session_id);
     });
     const daily = Object.values(dayMap)
@@ -39,31 +57,32 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
       .slice(-14)
       .map((d) => ({ ...d, unique: d.sessions.size }));
 
-    // Month-wise aggregation
     const monthMap = {};
     traffic.forEach((t) => {
       const m = (t.visit_date || t.created_at || "").slice(0, 7);
       if (!m) return;
-      if (!monthMap[m]) monthMap[m] = { month: m, total: 0, google: 0, sessions: new Set() };
+      if (!monthMap[m])
+        monthMap[m] = { month: m, total: 0, google: 0, sessions: new Set() };
       monthMap[m].total += 1;
-      if (t.source === "google") monthMap[m].google += 1;
+      if (isGoogle(t.source) || t.source === "google_maps") monthMap[m].google += 1;
       if (t.session_id) monthMap[m].sessions.add(t.session_id);
     });
     const monthly = Object.values(monthMap)
       .sort((a, b) => b.month.localeCompare(a.month))
       .map((m) => ({ ...m, unique: m.sessions.size }));
 
-    // Source breakdown
     const sourceMap = {};
     traffic.forEach((t) => {
-      const s = t.source || "direct";
+      const s = t.source === "google" ? "google_search" : t.source || "direct";
       sourceMap[s] = (sourceMap[s] || 0) + 1;
     });
     const sources = Object.entries(sourceMap).sort((a, b) => b[1] - a[1]);
 
     return {
       totalVisits,
-      googleVisits,
+      googleSearchVisits,
+      googleMapsVisits,
+      instaVisits,
       uniqueSessions,
       totalEnq,
       waCount,
@@ -108,8 +127,11 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
     <>
       <div className="topbar">
         <div>
-          <h1>Traffic &amp; Enquiries</h1>
-          <p>Real-time visitor analytics, Google search traffic, and WhatsApp / Call / Email leads.</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <h1>Traffic &amp; Enquiries</h1>
+            <span className="badge green">● Live</span>
+          </div>
+          <p>Real-time visitors, traffic sources (Google Search, Maps, Instagram), and every form/WhatsApp/Call lead.</p>
         </div>
         <button className="btn btn-outline" onClick={onRefresh}>
           <RefreshCw size={15} /> Refresh
@@ -119,37 +141,80 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
       <div className="kpi-grid">
         <div className="kpi-card">
           <small>
-            Total Pageviews <Users size={15} />
+            Total Visitors <Users size={15} />
           </small>
           <strong>{stats.totalVisits}</strong>
           <span>{stats.uniqueSessions} unique visitors</span>
         </div>
         <div className="kpi-card">
           <small>
-            Google Traffic <Globe size={15} />
+            Google Search &amp; Maps <Globe size={15} />
           </small>
-          <strong>{stats.googleVisits}</strong>
-          <span>Organic &amp; Google referrals</span>
-        </div>
-        <div className="kpi-card">
-          <small>
-            WhatsApp &amp; Calls <MessageCircle size={15} />
-          </small>
-          <strong>{stats.waCount + stats.callCount}</strong>
+          <strong>{stats.googleSearchVisits + stats.googleMapsVisits}</strong>
           <span>
-            {stats.waCount} WhatsApp · {stats.callCount} Calls
+            {stats.googleSearchVisits} Search · {stats.googleMapsVisits} Maps
           </span>
         </div>
         <div className="kpi-card">
           <small>
-            Email / Form Enquiries <Mail size={15} />
+            Instagram &amp; Social <Instagram size={15} />
           </small>
-          <strong>{stats.emailCount}</strong>
-          <span>Total leads: {stats.totalEnq}</span>
+          <strong>{stats.instaVisits}</strong>
+          <span>Instagram referrals</span>
+        </div>
+        <div className="kpi-card">
+          <small>
+            Total Leads <MessageCircle size={15} />
+          </small>
+          <strong>{stats.totalEnq}</strong>
+          <span>
+            {stats.waCount} WA · {stats.callCount} Call · {stats.emailCount} Form
+          </span>
         </div>
       </div>
 
       <div className="grid-2">
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Where Visitors Come From</h2>
+            <span className="badge">Real-time Sources</span>
+          </div>
+          {stats.sources.length === 0 ? (
+            <p style={{ color: "var(--muted)", fontSize: 14 }}>
+              No visitor traffic recorded yet. As visitors open your website from Google, Instagram, Maps, or WhatsApp, they will appear here automatically.
+            </p>
+          ) : (
+            <div className="source-list">
+              {stats.sources.map(([src, cnt]) => {
+                const meta = SOURCE_LABELS[src] || {
+                  label: src,
+                  icon: Globe,
+                  tone: "",
+                };
+                const Icon = meta.icon;
+                const pct = stats.totalVisits
+                  ? Math.round((cnt / stats.totalVisits) * 100)
+                  : 0;
+                return (
+                  <div className="source-row" key={src}>
+                    <div className="source-meta">
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Icon size={14} /> <strong>{meta.label}</strong>
+                      </span>
+                      <span>
+                        <b>{cnt}</b> ({pct}%)
+                      </span>
+                    </div>
+                    <div className="source-track">
+                      <div className="source-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         <div className="panel">
           <div className="panel-head">
             <h2>Day-wise Traffic (Last 14 Days)</h2>
@@ -157,7 +222,7 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
           </div>
           {stats.daily.length === 0 ? (
             <p style={{ color: "var(--muted)", fontSize: 14 }}>
-              No visitor traffic recorded yet. Visits to your public website will appear here automatically.
+              No daily traffic yet.
             </p>
           ) : (
             <div className="bar-chart">
@@ -181,58 +246,49 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
             </div>
           )}
         </div>
+      </div>
 
-        <div className="panel">
-          <div className="panel-head">
-            <h2>Month-wise &amp; Google Breakdown</h2>
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead>
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Month-wise Traffic</h2>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Total Visits</th>
+                <th>Unique Visitors</th>
+                <th>Google (Search + Maps)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.monthly.length === 0 ? (
                 <tr>
-                  <th>Month</th>
-                  <th>Total Visits</th>
-                  <th>Unique</th>
-                  <th>From Google</th>
+                  <td colSpan={4} style={{ color: "var(--muted)" }}>
+                    No monthly data yet.
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {stats.monthly.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} style={{ color: "var(--muted)" }}>
-                      No monthly data yet.
+              ) : (
+                stats.monthly.map((m) => (
+                  <tr key={m.month}>
+                    <td><strong>{m.month}</strong></td>
+                    <td>{m.total}</td>
+                    <td>{m.unique}</td>
+                    <td>
+                      <span className="badge green">{m.google}</span>
                     </td>
                   </tr>
-                ) : (
-                  stats.monthly.map((m) => (
-                    <tr key={m.month}>
-                      <td><strong>{m.month}</strong></td>
-                      <td>{m.total}</td>
-                      <td>{m.unique}</td>
-                      <td>
-                        <span className="badge green">{m.google}</span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          {stats.sources.length > 0 && (
-            <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {stats.sources.map(([src, cnt]) => (
-                <span key={src} className="badge">
-                  {src}: {cnt}
-                </span>
-              ))}
-            </div>
-          )}
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
       <div className="panel">
         <div className="panel-head">
-          <h2>Enquiries &amp; Click Leads ({filteredEnquiries.length})</h2>
+          <h2>All User Enquiries &amp; Leads ({filteredEnquiries.length})</h2>
           <div className="row-actions">
             <select
               value={channelFilter}
@@ -264,8 +320,8 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
               <tr>
                 <th>Date</th>
                 <th>Channel</th>
-                <th>Visitor</th>
-                <th>Room / Plan</th>
+                <th>User Details</th>
+                <th>Room &amp; Plan</th>
                 <th>Status</th>
                 <th>Admin Note</th>
                 <th></th>
@@ -310,7 +366,7 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
                     <td>
                       <strong>{e.name || "Direct Click"}</strong>
                       <div style={{ fontSize: 12, color: "var(--muted)" }}>
-                        {e.mobile || e.page_path}
+                        {e.mobile ? `📞 ${e.mobile}` : e.page_path}
                       </div>
                       {e.note && <div style={{ fontSize: 12, marginTop: 2 }}>{e.note}</div>}
                     </td>

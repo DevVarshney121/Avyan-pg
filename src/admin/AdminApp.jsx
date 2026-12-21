@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  ShieldCheck,
   Utensils,
   X,
 } from "lucide-react";
@@ -34,6 +35,178 @@ const NAV_ITEMS = [
   { id: "lists", label: "Facilities & FAQs", icon: ListChecks },
   { id: "settings", label: "Site & Hero", icon: Settings },
 ];
+
+function DevAdminLogin() {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState("login"); // login | forgot
+  const [verifyBy, setVerifyBy] = useState("dob"); // dob | old_password
+  const [dob, setDob] = useState("");
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    setBusy(true);
+
+    try {
+      if (mode === "forgot") {
+        const { error: resetErr } = await supabase.rpc("reset_admin_password", {
+          p_username: username.trim(),
+          p_dob: verifyBy === "dob" ? dob.trim() : "",
+          p_old_password: verifyBy === "old_password" ? oldPassword : "",
+          p_new_password: newPassword,
+        });
+        if (resetErr) throw resetErr;
+        setMsg("Password updated! Sign in with your new password.");
+        setMode("login");
+        setPassword("");
+        setDob("");
+        setOldPassword("");
+        setNewPassword("");
+      } else {
+        const { data: resolvedEmail, error: rpcErr } = await supabase.rpc(
+          "resolve_admin_login",
+          { p_username: username.trim() },
+        );
+        if (rpcErr || !resolvedEmail) {
+          throw new Error("Invalid username or password");
+        }
+        const { error: authErr } = await supabase.auth.signInWithPassword({
+          email: resolvedEmail,
+          password,
+        });
+        if (authErr) throw new Error("Invalid username or password");
+      }
+    } catch (ex) {
+      setErr(ex.message || "Authentication failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="admin-root">
+      <div className="login-shell">
+        <form className="login-card" onSubmit={handleSubmit}>
+          <div className="login-badge">
+            <ShieldCheck size={18} />
+            <span>Avyan PG · Admin Portal</span>
+          </div>
+          <h1>{mode === "forgot" ? "Reset Password" : "Admin Sign In"}</h1>
+          <p>
+            {mode === "forgot"
+              ? "Verify your Date of Birth (DD-MM-YYYY) or Old Password to reset."
+              : "Sign in with your admin username and password."}
+          </p>
+
+          <div className="field">
+            <label>Username</label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Enter username"
+              autoComplete="username"
+              required
+            />
+          </div>
+
+          {mode === "login" ? (
+            <div className="field">
+              <label>Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                autoComplete="current-password"
+                required
+              />
+            </div>
+          ) : (
+            <>
+              <div className="field">
+                <label>Verify Using</label>
+                <select
+                  value={verifyBy}
+                  onChange={(e) => setVerifyBy(e.target.value)}
+                >
+                  <option value="dob">Date of Birth (DD-MM-YYYY)</option>
+                  <option value="old_password">Old Password</option>
+                </select>
+              </div>
+              {verifyBy === "dob" ? (
+                <div className="field">
+                  <label>Date of Birth</label>
+                  <input
+                    type="text"
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    placeholder="DD-MM-YYYY"
+                    required
+                  />
+                </div>
+              ) : (
+                <div className="field">
+                  <label>Old Password</label>
+                  <input
+                    type="password"
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
+                    placeholder="Enter old password"
+                    required
+                  />
+                </div>
+              )}
+              <div className="field">
+                <label>New Password (min 6 chars)</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  minLength={6}
+                  required
+                />
+              </div>
+            </>
+          )}
+
+          {err && <p className="login-err">{err}</p>}
+          {msg && <p className="login-ok">{msg}</p>}
+
+          <button className="btn" style={{ width: "100%", marginBottom: 12 }} disabled={busy}>
+            {busy
+              ? "Please wait..."
+              : mode === "forgot"
+                ? "Update Password"
+                : "Sign In"}
+          </button>
+
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                setErr("");
+                setMsg("");
+                setMode(mode === "forgot" ? "login" : "forgot");
+              }}
+            >
+              {mode === "forgot" ? "Back to Sign In" : "Forgot Password?"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
 
 export default function AdminApp({ onExit }) {
   const [session, setSession] = useState(null);
@@ -61,22 +234,14 @@ export default function AdminApp({ onExit }) {
   }, []);
 
   useEffect(() => {
-    document.title = "Avyan PG · HappyBirthday";
+    document.title = "Avyan PG · Admin";
     supabase.auth.getSession().then(({ data: { session: s } }) => {
-      if (s && s.user?.email?.toLowerCase() === ADMIN_EMAIL) {
-        setSession(s);
-      } else {
-        setSession(null);
-      }
+      setSession(s && s.user?.email?.toLowerCase() === ADMIN_EMAIL ? s : null);
       setAuthReady(true);
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_ev, s) => {
-      if (s && s.user?.email?.toLowerCase() === ADMIN_EMAIL) {
-        setSession(s);
-      } else {
-        setSession(null);
-      }
+      setSession(s && s.user?.email?.toLowerCase() === ADMIN_EMAIL ? s : null);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -127,11 +292,41 @@ export default function AdminApp({ onExit }) {
     loadAll();
   }, [loadAll]);
 
+  // Real-time subscription for live visitors & enquiries
+  useEffect(() => {
+    if (!session) return;
+    const channel = supabase
+      .channel("avyan-admin-realtime")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "enquiries" },
+        (payload) => {
+          setData((prev) => ({
+            ...prev,
+            enquiries: [payload.new, ...prev.enquiries],
+          }));
+          notify("New enquiry received!");
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "traffic_events" },
+        (payload) => {
+          setData((prev) => ({
+            ...prev,
+            traffic: [payload.new, ...prev.traffic],
+          }));
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session, notify]);
+
   if (!authReady) return null;
-  if (!session) {
-    if (onExit) onExit();
-    return null;
-  }
+  if (!session) return <DevAdminLogin />;
 
   return (
     <div className="admin-root">
@@ -172,7 +367,6 @@ export default function AdminApp({ onExit }) {
               className="nav-btn"
               onClick={async () => {
                 await supabase.auth.signOut();
-                if (onExit) onExit();
               }}
               style={{ color: "var(--danger)" }}
             >

@@ -289,7 +289,12 @@ export function Router({ App }) {
       )
         return;
       const u = new URL(a.href);
-      if (u.origin !== location.origin || !/(\/|\.html)$/.test(u.pathname))
+      if (
+        u.origin !== location.origin ||
+        !/^\/(|rooms|dining|gallery|location|contact|room|devadmin)(\.html)?$/.test(
+          u.pathname,
+        )
+      )
         return;
       e.preventDefault();
       if (u.href === location.href) {
