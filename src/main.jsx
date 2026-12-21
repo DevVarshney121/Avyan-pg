@@ -1,6 +1,6 @@
 import { Social, Whats, AutoVideo, Router, MapPanel } from "./Experience";
 import { CmsProvider, useCms } from "./CmsContext";
-import { resolveMediaUrl, trackEnquiry } from "./supabase";
+import { resolveMediaUrl, supabase, trackEnquiry } from "./supabase";
 import { Instagram } from "lucide-react";
 import React, { useEffect, useState, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -319,6 +319,7 @@ function Meals() {
 }
 
 const Tour = lazy(() => import("./Tour"));
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 function RoomTour() {
   const [motion, move] = useState(
     () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -390,7 +391,222 @@ function Action({ type = 1, room, children, style = "btn", plan }) {
   );
 }
 
-function Form({ type = 3, room, plan }) {
+function SignInForm({ onSuccess }) {
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState("login"); // login | forgot
+  const [verifyBy, setVerifyBy] = useState("dob"); // dob | old_password
+  const [dob, setDob] = useState("");
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setNotice("");
+    setBusy(true);
+    try {
+      if (mode === "forgot") {
+        const { error: resetErr } = await supabase.rpc("reset_admin_password", {
+          p_username: identifier.trim(),
+          p_dob: verifyBy === "dob" ? dob.trim() : "",
+          p_old_password: verifyBy === "old_password" ? oldPassword : "",
+          p_new_password: newPassword,
+        });
+        if (resetErr) throw new Error("Unable to verify details. Please check your input.");
+        setNotice("Password updated. Please sign in.");
+        setMode("login");
+        setPassword("");
+        setDob("");
+        setOldPassword("");
+        setNewPassword("");
+      } else {
+        const { data: resolvedEmail, error: rpcErr } = await supabase.rpc(
+          "resolve_admin_login",
+          { p_username: identifier.trim() },
+        );
+        if (rpcErr || !resolvedEmail) {
+          throw new Error(
+            "Invalid credentials or resident sign-in is currently invite-only. You can enquire without an account.",
+          );
+        }
+        const { error: authErr } = await supabase.auth.signInWithPassword({
+          email: resolvedEmail,
+          password,
+        });
+        if (authErr) {
+          throw new Error(
+            "Invalid credentials or resident sign-in is currently invite-only. You can enquire without an account.",
+          );
+        }
+        if (onSuccess) onSuccess();
+        history.pushState(null, "", "/HappyBirthday");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }
+    } catch (ex) {
+      setNotice(
+        ex.message ||
+          "Resident sign-in is currently invite-only. You can enquire without an account.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {mode === "login" && (
+        <>
+          <button
+            type="button"
+            className="req"
+            style={{ width: "100%", justifyContent: "center", gap: 10 }}
+            onClick={() =>
+              setNotice("Continue with Google for residents is coming soon.")
+            }
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.52 12.27c0-.85-.08-1.68-.22-2.47H12v4.68h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.96-1.07 7.94-2.9l-3.88-3c-1.08.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.3a7.2 7.2 0 0 1 0-4.6V6.59H1.27a12 12 0 0 0 0 10.82l4.01-3.11Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.27 6.59l4.01 3.11C6.23 6.86 8.88 4.75 12 4.75Z"
+              />
+            </svg>
+            Continue with Google
+          </button>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              fontSize: 12,
+              opacity: 0.65,
+            }}
+          >
+            <span style={{ flex: 1, height: 1, background: "currentColor", opacity: 0.25 }} />
+            <span>or sign in with email</span>
+            <span style={{ flex: 1, height: 1, background: "currentColor", opacity: 0.25 }} />
+          </div>
+        </>
+      )}
+
+      <form className="shortform" onSubmit={submit}>
+        <label>
+          Email
+          <input
+            type="text"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="username"
+            required
+          />
+        </label>
+
+        {mode === "login" ? (
+          <label>
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter password"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+        ) : (
+          <>
+            <label>
+              Verify using
+              <select
+                value={verifyBy}
+                onChange={(e) => setVerifyBy(e.target.value)}
+              >
+                <option value="dob">Date of Birth (DD-MM-YYYY)</option>
+                <option value="old_password">Old Password</option>
+              </select>
+            </label>
+            {verifyBy === "dob" ? (
+              <label>
+                Date of Birth
+                <input
+                  type="text"
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  placeholder="DD-MM-YYYY"
+                  required
+                />
+              </label>
+            ) : (
+              <label>
+                Old Password
+                <input
+                  type="password"
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
+                  placeholder="Enter old password"
+                  required
+                />
+              </label>
+            )}
+            <label>
+              New Password
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min 6 characters"
+                minLength={6}
+                required
+              />
+            </label>
+          </>
+        )}
+
+        {notice && (
+          <p role="status" style={{ fontSize: 13, margin: "4px 0" }}>
+            {notice}
+          </p>
+        )}
+
+        <div className="channels">
+          <button
+            type="button"
+            className="req"
+            onClick={() => {
+              setNotice("");
+              setMode(mode === "forgot" ? "login" : "forgot");
+            }}
+          >
+            {mode === "forgot" ? "Back" : "Forgot password?"}
+          </button>
+          <button className="btn" disabled={busy}>
+            {busy
+              ? "Please wait…"
+              : mode === "forgot"
+                ? "Update password"
+                : "Sign in"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Form({ type = 3, room, plan, onClose }) {
   const { cms } = useCms();
   const { s, wa } = useSiteLinks();
   const rooms = cms.rooms;
@@ -399,12 +615,7 @@ function Form({ type = 3, room, plan }) {
     [state, status] = useState("");
   const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 
-  if (type === 2)
-    return (
-      <p>
-        Resident sign-in is coming soon. You can enquire without an account.
-      </p>
-    );
+  if (type === 2) return <SignInForm onSuccess={onClose} />;
   if (state === "ok")
     return (
       <div role="status">
@@ -1639,8 +1850,29 @@ function App() {
   const { cms } = useCms();
   const { slug, active, selected } = current(cms.rooms);
   const [request, open] = useState(null);
+  const [isAdminAuthed, setIsAdminAuthed] = useState(false);
+
+  const isHappyBirthday =
+    location.pathname.replace(/\/+$/, "").endsWith("/HappyBirthday") ||
+    location.search.includes("HappyBirthday");
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsAdminAuthed(
+        session?.user?.email?.toLowerCase() === "avyanpg@gmail.com",
+      );
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_ev, session) => {
+      setIsAdminAuthed(
+        session?.user?.email?.toLowerCase() === "avyanpg@gmail.com",
+      );
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
   useTilt();
   useEffect(() => {
+    if (isHappyBirthday && isAdminAuthed) return;
     document.title =
       (slug === "room" ? selected?.title || "Room" : nav[active]) +
       " | " +
@@ -1654,7 +1886,21 @@ function App() {
           .getElementById(target)
           ?.scrollIntoView({ behavior: "instant" }),
       );
-  }, [cms.settings.pg_name, cms.settings.area]);
+  }, [cms.settings.pg_name, cms.settings.area, isHappyBirthday, isAdminAuthed]);
+
+  if (isHappyBirthday && isAdminAuthed) {
+    return (
+      <Suspense fallback={<div style={{ padding: 24 }}>Loading…</div>}>
+        <AdminApp
+          onExit={() => {
+            history.pushState(null, "", "./");
+            window.dispatchEvent(new PopStateEvent("popstate"));
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   const Pages = [Home, Rooms, Dining, Gallery, Location, Contact],
     Content = Pages[active];
   return (
@@ -1668,7 +1914,7 @@ function App() {
         <Social />
         {request && (
           <Modal title={actions[request.type]} close={() => open(null)}>
-            <Form {...request} />
+            <Form {...request} onClose={() => open(null)} />
           </Modal>
         )}
       </div>

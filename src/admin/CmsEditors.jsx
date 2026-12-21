@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Plus, Save, Trash2, Upload } from "lucide-react";
-import { supabase, uploadMediaFile } from "../supabase";
+import { supabase, uploadMediaFile } from "./helpers";
 
 function ImageInput({ label, value, onChange, folder = "cms" }) {
   const [uploading, setUploading] = useState(false);

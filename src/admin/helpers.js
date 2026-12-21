@@ -1,15 +1,7 @@
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "../supabase";
 
+export { supabase };
 export const ADMIN_EMAIL = "avyanpg@gmail.com";
-
-const supabaseUrl =
-  import.meta.env.VITE_SUPABASE_URL ||
-  "https://ljvcscfjlrolwzqjtfqf.supabase.co";
-const supabaseAnonKey =
-  import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqdmNzY2ZqbHJvbHd6cWp0ZnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4ODYyMjIsImV4cCI6MjExMzQ2MjIyMn0.fOmd_uhjfDcnLSmIYXSVd_inOiq5vfocworH1dfRHwA";
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export async function uploadMediaFile(file, folder = "uploads") {
   const ext = file.name.split(".").pop() || "jpg";
