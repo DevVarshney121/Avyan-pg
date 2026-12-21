@@ -1,34 +1,39 @@
-# Avyan Residency
+# Avyan Resident PG & Hostel
 
-Next.js, TypeScript, Tailwind CSS and Supabase property website and administration panel. The supplied reference PDFs and original media informed the layouts. The 126-page reference checklist is in [docs/screens.md](docs/screens.md).
+React, Vite and Three.js frontend. Six navigation pages and a room detail page with three variants. Open designs/Mobile and designs/Desktop for full screenshots. The fixed bottom navigation is moved to the end in long mobile screenshots.
 
-## Local preview
+## Run locally
 
-Use Node.js 20.9 or later. Run `npm ci --ignore-scripts`, then `npm run dev`.
+Extract the ZIP first. Open the folder containing package.json in VS Code. Use Node.js 22.12+ and npm. In Terminal run
 
-- Public website at [http://localhost:3000](http://localhost:3000)
-- Admin UI preview at [http://localhost:3000/preview/admin](http://localhost:3000/preview/admin)
-- Account UI preview at [http://localhost:3000/preview/account](http://localhost:3000/preview/account)
+    npm ci
+    npm run dev
 
-If the default port is occupied, use the port printed by Next.js. The preview routes are available only in development on localhost. They show reference content and do not save changes. The real admin routes remain protected.
+Open the local address printed by Vite. For a phone on the same trusted Wi-Fi, run npm run dev -- --host and open the Network address. Use a web server for the HTML files. To check the production build run
 
-## Demo panels
+    npm run build
+    npm run preview
 
-- User sign-in and registration are at `/demo/sign-in` and `/demo/signup`.
-- Admin demo sign-in is at `/admin/sign-in`. Enter any username and password for the demo.
-- The admin panel opens at `/demo/admin`. Use **View demo website** to see changes at `/demo/site`.
-- Demo content, requests and profile details are stored in the current browser. Passwords are never stored. Demo sign-in does not grant access to Supabase or the protected admin panel.
-- Demo media uploads use browser storage and are limited to 2 MB per file. Browser storage limits apply. Real uploads use Supabase Storage.
-- The protected Supabase admin sign-in remains available at `/admin/login`. Customer Supabase sign-in is at `/sign-in`.
+## Before launch
 
-## Supabase setup
+- Edit src/property.js. Set pg.phone to the hostel WhatsApp number with country code and digits only (91 followed by ten digits for India). Replace hello@avyan.example. Check the G-27 Alpha II address and Google Maps pin on site. The illustrated map is a guide.
+- With no phone, the forms create a local preview. With a phone, users review the draft and send it themselves on WhatsApp. No database, automatic call, confirmed reservation, authentication or payment is included. Sign in is a future feature.
+- Confirm all sample rates, deposit rules, meal times, menus, amenities and visiting hours. The monthly figures are per resident. Single ₹20,000–22,000, double ₹15,000–16,000 and triple ₹13,500–14,000. First payment includes one month's security. Room electricity is extra. The annual ₹1,80,000 plan is for double sharing and includes electricity.
+- Replace sample photos in public/media with real JPGs. Update rooms[].photos in src/property.js using filenames without the extension. The first image is the cover. Replace single.mp4, twin.mp4, triple.mp4 and tour.mp4 with actual footage. Current videos are photo previews. Gallery photos use ["filename", "Caption"] and videos use ["poster", "Title", "video.mp4"]. Stock photo links are in PHOTO-SOURCES.txt. The 3D room is illustrative. Replace room.glb and room-poster.png together and check framing in src/Tour.jsx.
+- Page content and forms live in src/main.jsx. Check HTML page titles and descriptions if rebranding. Run npm run build after every change.
 
-Copy `.env.example` to `.env.local` and set the project URL, publishable key and site origin. Keep secret and service-role keys out of the application environment. Apply the SQL migrations in `supabase/migrations` in filename order to the intended project. The migrations create content, request, profile, traffic and media storage policies.
+## Nearby directory
 
-The admin sign-in route is `/admin/sign-in`. Its username mapping is in `app/auth/actions.ts`. Provision the corresponding confirmed Supabase Auth user and grant its UUID membership in `public.admin_members` using a trusted database operator. Admin access also requires the membership check and database policies. The password is managed by Supabase Auth.
+src/nearby.js has sample destinations. Verify names and areas locally. Directions open Google Maps from the hostel address. The map loads on request. Search and filters work without an API key.
 
-For customer authentication, configure the site origin and `/auth/callback` redirect in Supabase. Google login requires a Google OAuth client configured in Supabase. Email confirmation and recovery require a working email sender. These live settings have not been applied or tested in this workspace.
+To connect your server, copy .env.example to .env.local and set VITE_NEARBY_URL to your own HTTPS endpoint. Allow your website origin. Restart Vite or rebuild. GET must return JSON like this illustrative response
 
-## Verification
+    {"places":[{"category":"Colleges","name":"Example College","area":"Greater Noida","km":3.2,"minutes":12}]}
 
-Run `npm run typecheck` and `npm run build`. The checklist records reference review and remaining visual and backend testing. Live CRUD, email, Google login and admin authentication require a configured Supabase project. Vercel deployment requires the same environment variables and the intended production origin.
+Supported categories are Colleges, Metro, Markets and Hospitals. Optional fields are placeId (Google place ID), km and minutes (numbers). Return a complete list. Failures fall back to local data. Fetch live Places and Routes on your server. Keep credentials there. VITE_ values are public. No live data service or usage billing is set up here.
+
+## Deploy
+
+- Vercel — import the folder containing package.json from your repository. Use Vite, npm run build and output directory dist. Set the optional directory URL in project environment variables. Keep the HTML routes intact.
+- Hostinger — upload the contents of dist into public_html for your domain. index.html must sit directly in public_html. Use HTTPS. Only host the built files.
+- Test WhatsApp delivery, phone calls, the exact map pin and real media on mobile before advertising. This frontend has not been load-tested for high traffic.
