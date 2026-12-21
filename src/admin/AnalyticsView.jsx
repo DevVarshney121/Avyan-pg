@@ -23,7 +23,13 @@ const SOURCE_LABELS = {
   other: { label: "Other Websites", icon: Globe, tone: "" },
 };
 
-export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
+export function AnalyticsView({
+  traffic,
+  enquiries,
+  residents = [],
+  onRefresh,
+  notify,
+}) {
   const [channelFilter, setChannelFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -277,6 +283,47 @@ export function AnalyticsView({ traffic, enquiries, onRefresh, notify }) {
                     <td>{m.unique}</td>
                     <td>
                       <span className="badge green">{m.google}</span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Signed-in Website Users ({residents.length})</h2>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Name</th>
+                <th>Method</th>
+                <th>Last Login</th>
+              </tr>
+            </thead>
+            <tbody>
+              {residents.length === 0 ? (
+                <tr>
+                  <td colSpan={4} style={{ color: "var(--muted)" }}>
+                    No signed-in users yet.
+                  </td>
+                </tr>
+              ) : (
+                residents.map((u) => (
+                  <tr key={u.id}>
+                    <td><strong>{u.email}</strong></td>
+                    <td>{u.full_name || "-"}</td>
+                    <td><span className="badge green">{u.provider}</span></td>
+                    <td>
+                      {new Date(u.last_login_at).toLocaleString("en-IN", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })}
                     </td>
                   </tr>
                 ))

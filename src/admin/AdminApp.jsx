@@ -226,6 +226,7 @@ export default function AdminApp({ onExit }) {
     places: [],
     enquiries: [],
     traffic: [],
+    residents: [],
   });
 
   const notify = useCallback((msg) => {
@@ -260,6 +261,7 @@ export default function AdminApp({ onExit }) {
       placesRes,
       enquiriesRes,
       trafficRes,
+      residentsRes,
     ] = await Promise.all([
       supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
       supabase.from("page_sections").select("*").order("sort_order", { ascending: true }),
@@ -271,6 +273,7 @@ export default function AdminApp({ onExit }) {
       supabase.from("nearby_places").select("*").order("sort_order", { ascending: true }),
       supabase.from("enquiries").select("*").order("created_at", { ascending: false }).limit(500),
       supabase.from("traffic_events").select("*").order("created_at", { ascending: false }).limit(2000),
+      supabase.from("resident_users").select("*").order("last_login_at", { ascending: false }).limit(200),
     ]);
 
     setData({
@@ -284,6 +287,7 @@ export default function AdminApp({ onExit }) {
       places: placesRes.data || [],
       enquiries: enquiriesRes.data || [],
       traffic: trafficRes.data || [],
+      residents: residentsRes.data || [],
     });
     setLoading(false);
   }, [session]);
@@ -385,6 +389,7 @@ export default function AdminApp({ onExit }) {
                 <AnalyticsView
                   traffic={data.traffic}
                   enquiries={data.enquiries}
+                  residents={data.residents}
                   onRefresh={loadAll}
                   notify={notify}
                 />

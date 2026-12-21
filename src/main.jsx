@@ -392,9 +392,13 @@ function Action({ type = 1, room, children, style = "btn", plan }) {
   );
 }
 
-function SignInForm() {
+function SignInForm({ onClose }) {
   const [user, setUser] = useState(null);
+  const [email, setEmail] = useState("");
+  const [step, setStep] = useState("choose"); // choose | verify
+  const [code, setCode] = useState("");
   const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -407,8 +411,25 @@ function SignInForm() {
 
   async function handleGoogleLogin() {
     setErr("");
+    setMsg("");
     setBusy(true);
     try {
+      const settingsRes = await fetch(
+        "https://ljvcscfjlrolwzqjtfqf.supabase.co/auth/v1/settings",
+        {
+          headers: {
+            apikey:
+              import.meta.env.VITE_SUPABASE_ANON_KEY ||
+              "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqdmNzY2ZqbHJvbHd6cWp0ZnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4ODYyMjIsImV4cCI6MjExMzQ2MjIyMn0.fOmd_uhjfDcnLSmIYXSVd_inOiq5vfocworH1dfRHwA",
+          },
+        },
+      );
+      const settings = await settingsRes.json();
+      if (!settings?.external?.google) {
+        throw new Error(
+          "Google login is not enabled yet on Supabase. Please use 'Continue with email' below, or enable Google Provider in Supabase Auth settings.",
+        );
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -417,10 +438,57 @@ function SignInForm() {
       });
       if (error) throw error;
     } catch (ex) {
-      setErr(
-        ex.message ||
-          "Google sign-in is being configured. Please try again shortly.",
-      );
+      setErr(ex.message || "Unable to connect to Google.");
+      setBusy(false);
+    }
+  }
+
+  async function sendEmailCode(e) {
+    if (e) e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || cleanEmail === "avyanpg@gmail.com") {
+      setErr("Please enter a valid personal email address.");
+      return;
+    }
+    setErr("");
+    setMsg("");
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: {
+          emailRedirectTo: window.location.origin + window.location.pathname,
+        },
+      });
+      if (error) throw error;
+      setStep("verify");
+      setMsg("Verification link and code sent to " + cleanEmail);
+    } catch (ex) {
+      setErr(ex.message || "Could not send verification email.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyCode(e) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: code.trim(),
+        type: "email",
+      });
+      if (error) throw error;
+      if (data?.user) {
+        setUser(data.user);
+        if (onClose) onClose();
+      }
+    } catch (ex) {
+      setErr(ex.message || "Invalid or expired verification code.");
+    } finally {
       setBusy(false);
     }
   }
@@ -437,23 +505,99 @@ function SignInForm() {
           onClick={async () => {
             await supabase.auth.signOut();
             setUser(null);
+            if (onClose) onClose();
           }}
         >
-          Sign out
+          Logout
         </button>
       </div>
     );
   }
 
+  if (step === "verify") {
+    return (
+      <form className="shortform" onSubmit={verifyCode}>
+        <div style={{ textAlign: "center", marginBottom: 6 }}>
+          <h4 style={{ margin: "0 0 6px", fontSize: 18 }}>Check your email</h4>
+          <p style={{ margin: 0, fontSize: 13, opacity: 0.8 }}>
+            To continue, click the link sent to <b>{email}</b>
+          </p>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              gap: 14,
+              marginTop: 8,
+              fontSize: 12,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => sendEmailCode()}
+              style={{
+                background: "none",
+                border: 0,
+                padding: 0,
+                color: "inherit",
+                textDecoration: "underline",
+                cursor: "pointer",
+              }}
+            >
+              Try sending again
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStep("choose");
+                setCode("");
+                setErr("");
+                setMsg("");
+              }}
+              style={{
+                background: "none",
+                border: 0,
+                padding: 0,
+                color: "inherit",
+                textDecoration: "underline",
+                cursor: "pointer",
+              }}
+            >
+              Change email address
+            </button>
+          </div>
+        </div>
+
+        <label>
+          Enter verification code
+          <input
+            type="text"
+            inputMode="numeric"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="6-digit code from email"
+            required
+          />
+        </label>
+
+        {err && (
+          <p role="alert" style={{ fontSize: 13, margin: 0, color: "#ef4444" }}>
+            {err}
+          </p>
+        )}
+        {msg && <p style={{ fontSize: 13, margin: 0 }}>{msg}</p>}
+
+        <button className="btn" style={{ width: "100%", justifyContent: "center" }} disabled={busy}>
+          {busy ? "Verifying…" : "Verify email address"}
+        </button>
+      </form>
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <p style={{ margin: 0, opacity: 0.8, fontSize: 14 }}>
-        Sign in with your Google account to manage your Avyan PG enquiries and
-        resident profile.
-      </p>
       <button
         type="button"
-        className="btn"
+        className="req"
         style={{ width: "100%", justifyContent: "center", gap: 10 }}
         disabled={busy}
         onClick={handleGoogleLogin}
@@ -476,13 +620,46 @@ function SignInForm() {
             d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.27 6.59l4.01 3.11C6.23 6.86 8.88 4.75 12 4.75Z"
           />
         </svg>
-        {busy ? "Connecting to Google…" : "Continue with Google"}
+        {busy ? "Please wait…" : "Continue with Google"}
       </button>
-      {err && (
-        <p role="alert" style={{ fontSize: 13, margin: 0 }}>
-          {err}
-        </p>
-      )}
+
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          fontSize: 12,
+          opacity: 0.65,
+        }}
+      >
+        <span style={{ flex: 1, height: 1, background: "currentColor", opacity: 0.25 }} />
+        <span>OR</span>
+        <span style={{ flex: 1, height: 1, background: "currentColor", opacity: 0.25 }} />
+      </div>
+
+      <form className="shortform" onSubmit={sendEmailCode}>
+        <label>
+          Email
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Enter your email"
+            autoComplete="email"
+            required
+          />
+        </label>
+
+        {err && (
+          <p role="alert" style={{ fontSize: 13, margin: 0, color: "#ef4444" }}>
+            {err}
+          </p>
+        )}
+
+        <button className="btn" style={{ width: "100%", justifyContent: "center" }} disabled={busy}>
+          {busy ? "Sending code…" : "Continue with email"}
+        </button>
+      </form>
     </div>
   );
 }
@@ -496,7 +673,7 @@ function Form({ type = 3, room, plan, onClose }) {
     [state, status] = useState("");
   const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
 
-  if (type === 2) return <SignInForm onSuccess={onClose} />;
+  if (type === 2) return <SignInForm onClose={onClose} />;
   if (state === "ok")
     return (
       <div role="status">
@@ -684,7 +861,7 @@ function Form({ type = 3, room, plan, onClose }) {
   );
 }
 
-function Header() {
+function Header({ residentUser, onLogout }) {
   const { cms } = useCms();
   const { s, phone } = useSiteLinks();
   const { active } = current(cms.rooms);
@@ -714,10 +891,21 @@ function Header() {
             <span>Call now</span>
           </a>
           <Action />
-          <Action type={2} style="signin">
-            <UserRound size={17} />
-            <span>Sign in</span>
-          </Action>
+          {residentUser ? (
+            <button
+              className="signin"
+              onClick={onLogout}
+              title={`Signed in as ${residentUser.email} (Click to logout)`}
+            >
+              <UserRound size={17} />
+              <span>Logout</span>
+            </button>
+          ) : (
+            <Action type={2} style="signin">
+              <UserRound size={17} />
+              <span>Sign in</span>
+            </Action>
+          )}
         </div>
       </div>
     </header>
@@ -1763,10 +1951,41 @@ function App() {
   const { cms } = useCms();
   const { slug, active, selected } = current(cms.rooms);
   const [request, open] = useState(null);
+  const [residentUser, setResidentUser] = useState(null);
 
   const isDevAdmin = location.pathname
     .replace(/\/+$/, "")
     .endsWith("/devadmin");
+
+  useEffect(() => {
+    const syncUser = async (session) => {
+      const u = session?.user;
+      if (u && u.email && u.email.toLowerCase() !== "avyanpg@gmail.com") {
+        setResidentUser(u);
+        try {
+          await supabase.from("resident_users").upsert(
+            {
+              email: u.email.toLowerCase(),
+              full_name: u.user_metadata?.full_name || "",
+              provider: u.app_metadata?.provider || "email",
+              last_login_at: new Date().toISOString(),
+            },
+            { onConflict: "email" },
+          );
+        } catch {
+          // Non-blocking
+        }
+      } else {
+        setResidentUser(null);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data: { session } }) => syncUser(session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_ev, session) =>
+      syncUser(session),
+    );
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   useSecurityLock();
   useTilt();
@@ -1805,7 +2024,13 @@ function App() {
   return (
     <Requests.Provider value={open}>
       <div className={"page p" + [0, 1, 3, 4, 5, 6][active]}>
-        <Header />
+        <Header
+          residentUser={residentUser}
+          onLogout={async () => {
+            await supabase.auth.signOut();
+            setResidentUser(null);
+          }}
+        />
         <main>
           {slug === "room" && selected ? <Room r={selected} /> : <Content />}
         </main>
