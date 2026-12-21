@@ -34,9 +34,13 @@ const NAV_ITEMS = [
 ];
 
 function LoginScreen() {
-  const [email, setEmail] = useState(ADMIN_EMAIL);
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [mode, setMode] = useState("password"); // password | magic | setup
+  const [mode, setMode] = useState("login"); // login | forgot
+  const [verifyBy, setVerifyBy] = useState("dob"); // dob | old_password
+  const [dob, setDob] = useState("");
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,34 +49,36 @@ function LoginScreen() {
     e.preventDefault();
     setErr("");
     setMsg("");
-
-    if (email.trim().toLowerCase() !== ADMIN_EMAIL) {
-      setErr("Only the authorized admin email (" + ADMIN_EMAIL + ") is allowed.");
-      return;
-    }
-
     setBusy(true);
+
     try {
-      if (mode === "magic") {
-        const { error } = await supabase.auth.signInWithOtp({
-          email: ADMIN_EMAIL,
-          options: { emailRedirectTo: window.location.href },
+      if (mode === "forgot") {
+        const { error: resetErr } = await supabase.rpc("reset_admin_password", {
+          p_username: username.trim(),
+          p_dob: verifyBy === "dob" ? dob.trim() : "",
+          p_old_password: verifyBy === "old_password" ? oldPassword : "",
+          p_new_password: newPassword,
         });
-        if (error) throw error;
-        setMsg("Login link sent to " + ADMIN_EMAIL + ". Check your inbox.");
-      } else if (mode === "setup") {
-        const { error } = await supabase.auth.signUp({
-          email: ADMIN_EMAIL,
-          password,
-        });
-        if (error) throw error;
-        setMsg("Admin account created! Check " + ADMIN_EMAIL + " to confirm, or sign in.");
+        if (resetErr) throw resetErr;
+        setMsg("Password updated successfully! You can now sign in.");
+        setMode("login");
+        setPassword("");
+        setDob("");
+        setOldPassword("");
+        setNewPassword("");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: ADMIN_EMAIL,
+        const { data: resolvedEmail, error: rpcErr } = await supabase.rpc(
+          "resolve_admin_login",
+          { p_username: username.trim() },
+        );
+        if (rpcErr || !resolvedEmail) {
+          throw new Error("Invalid username or password");
+        }
+        const { error: authErr } = await supabase.auth.signInWithPassword({
+          email: resolvedEmail,
           password,
         });
-        if (error) throw error;
+        if (authErr) throw new Error("Invalid username or password");
       }
     } catch (ex) {
       setErr(ex.message || "Authentication failed");
@@ -84,67 +90,141 @@ function LoginScreen() {
   return (
     <div className="login-shell">
       <form className="login-card" onSubmit={handleSubmit}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, color: "var(--accent)" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            marginBottom: 12,
+            color: "var(--accent)",
+          }}
+        >
           <ShieldCheck size={20} />
           <strong style={{ fontSize: 13 }}>Avyan PG · Isolated Admin</strong>
         </div>
-        <h1>Admin Sign In</h1>
-        <p>Sign in with your authorized Supabase admin account to manage website content and view analytics.</p>
+
+        <h1>{mode === "forgot" ? "Reset Password" : "Admin Sign In"}</h1>
+        <p>
+          {mode === "forgot"
+            ? "Verify your Date of Birth (DD-MM-YYYY) or Old Password to set a new password."
+            : "Enter your admin username and password to continue."}
+        </p>
 
         <div className="field">
-          <label>Admin Email</label>
+          <label>Username</label>
           <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Enter username"
+            autoComplete="username"
             required
           />
         </div>
 
-        {mode !== "magic" && (
+        {mode === "login" ? (
           <div className="field">
-            <label>{mode === "setup" ? "Create Password (min 6 chars)" : "Password"}</label>
+            <label>Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              minLength={6}
+              placeholder="Enter password"
+              autoComplete="current-password"
               required
             />
           </div>
+        ) : (
+          <>
+            <div className="field">
+              <label>Verify Using</label>
+              <select
+                value={verifyBy}
+                onChange={(e) => setVerifyBy(e.target.value)}
+              >
+                <option value="dob">Date of Birth (DD-MM-YYYY)</option>
+                <option value="old_password">Old Password</option>
+              </select>
+            </div>
+
+            {verifyBy === "dob" ? (
+              <div className="field">
+                <label>Date of Birth</label>
+                <input
+                  type="text"
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  placeholder="DD-MM-YYYY"
+                  required
+                />
+              </div>
+            ) : (
+              <div className="field">
+                <label>Old Password</label>
+                <input
+                  type="password"
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
+                  placeholder="Enter old password"
+                  required
+                />
+              </div>
+            )}
+
+            <div className="field">
+              <label>New Password (min 6 chars)</label>
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Enter new password"
+                minLength={6}
+                required
+              />
+            </div>
+          </>
         )}
 
         {err && (
-          <p style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{err}</p>
+          <p style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>
+            {err}
+          </p>
         )}
         {msg && (
-          <p style={{ color: "var(--accent-text)", fontSize: 13, marginBottom: 12 }}>{msg}</p>
+          <p
+            style={{
+              color: "var(--accent-text)",
+              fontSize: 13,
+              marginBottom: 12,
+            }}
+          >
+            {msg}
+          </p>
         )}
 
-        <button className="btn" style={{ width: "100%", marginBottom: 12 }} disabled={busy}>
+        <button
+          className="btn"
+          style={{ width: "100%", marginBottom: 12 }}
+          disabled={busy}
+        >
           {busy
             ? "Please wait..."
-            : mode === "magic"
-              ? "Send Magic Login Link"
-              : mode === "setup"
-                ? "Create Admin Password"
-                : "Sign In"}
+            : mode === "forgot"
+              ? "Update Password"
+              : "Sign In"}
         </button>
 
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, gap: 8 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            onClick={() => setMode(mode === "magic" ? "password" : "magic")}
+            onClick={() => {
+              setErr("");
+              setMsg("");
+              setMode(mode === "forgot" ? "login" : "forgot");
+            }}
           >
-            {mode === "magic" ? "Use Password" : "Use Email Link"}
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => setMode(mode === "setup" ? "password" : "setup")}
-          >
-            {mode === "setup" ? "Back to Sign In" : "First-time Setup"}
+            {mode === "forgot" ? "Back to Sign In" : "Forgot Password?"}
           </button>
         </div>
       </form>
@@ -261,7 +341,7 @@ export default function App() {
         <aside className={"sidebar " + (mobileOpen ? "open" : "")}>
           <div className="brand-box">
             <strong>Avyan PG Admin</strong>
-            <span>{session.user.email}</span>
+            <span>Dev@551455</span>
           </div>
 
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
