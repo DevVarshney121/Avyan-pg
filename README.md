@@ -1,6 +1,6 @@
 # Avyan Resident PG & Hostel
 
-React, Vite and Three.js frontend. Six navigation pages and a room detail page with three variants. Open designs/Mobile and designs/Desktop for full screenshots. The fixed bottom navigation is moved to the end in long mobile screenshots.
+React, Vite and Three.js frontend. Six navigation pages and a room detail page with three variants. Internal links use React and browser history. Every HTML page can also open directly. See designs for viewport previews. The splash runs on the initial document load only.
 
 ## Run locally
 
@@ -16,15 +16,18 @@ Open the local address printed by Vite. For a phone on the same trusted Wi-Fi, r
 
 ## Before launch
 
-- Edit src/property.js. Set pg.phone to the hostel WhatsApp number with country code and digits only (91 followed by ten digits for India). Replace hello@avyan.example. Check the G-27 Alpha II address and Google Maps pin on site. The illustrated map is a guide.
-- With no phone, the forms create a local preview. With a phone, users review the draft and send it themselves on WhatsApp. No database, automatic call, confirmed reservation, authentication or payment is included. Sign in is a future feature.
+- Phone and WhatsApp use +91 70885 65919. Email links use avyanpg@gmail.com. See src/property.js for links and src/main.jsx for display text. Laptop calls require a registered dialer.
+- Submit posts to https://formspree.io/f/meakrdjq. Confirm the notification recipient in your Formspree dashboard. The site's email link does not set this recipient. WhatsApp opens the enquiry draft and the visitor sends it. The two channels are independent. Delivery tests used intercepted requests only. There is no automatic seat confirmation, sign-in backend or payment.
+- The Elite is the custom marker label. The supplied Google link is for The Cozy Next PG and Hostel at 28.4779858, 77.5166034. Check this is your intended destination before sharing. The animated neighbourhood is illustrative. Switch to Satellite view for the Google embed. Directions use the supplied coordinates.
+- On HTTPS or localhost, the production build registers public/sw.js. Use npm run preview after building. Eligible browsers show a short install invitation. Tap Install to request the native dialog. If offline, a fallback page offers the phone number. Forms, Maps and social links require internet.
+- Videos play muted inline when visible and pause offscreen, in a hidden tab or while a dialog is open. See src/Experience.jsx and src/upgrade.css.
 - Confirm all sample rates, deposit rules, meal times, menus, amenities and visiting hours. The monthly figures are per resident. Single ₹20,000–22,000, double ₹15,000–16,000 and triple ₹13,500–14,000. First payment includes one month's security. Room electricity is extra. The annual ₹1,80,000 plan is for double sharing and includes electricity.
 - Replace sample photos in public/media with real JPGs. Update rooms[].photos in src/property.js using filenames without the extension. The first image is the cover. Replace single.mp4, twin.mp4, triple.mp4 and tour.mp4 with actual footage. Current videos are photo previews. Gallery photos use ["filename", "Caption"] and videos use ["poster", "Title", "video.mp4"]. Stock photo links are in PHOTO-SOURCES.txt. The 3D room is illustrative. Replace room.glb and room-poster.png together and check framing in src/Tour.jsx.
 - Page content and forms live in src/main.jsx. Check HTML page titles and descriptions if rebranding. Run npm run build after every change.
 
 ## Nearby directory
 
-src/nearby.js has sample destinations. Verify names and areas locally. Directions open Google Maps from the hostel address. The map loads on request. Search and filters work without an API key.
+src/nearby.js has sample destinations. Verify names and areas locally. Directions open Google Maps from the hostel address. The satellite embed loads on request. Search and filters work without an API key.
 
 To connect your server, copy .env.example to .env.local and set VITE_NEARBY_URL to your own HTTPS endpoint. Allow your website origin. Restart Vite or rebuild. GET must return JSON like this illustrative response
 

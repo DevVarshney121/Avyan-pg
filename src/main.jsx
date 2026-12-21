@@ -1,3 +1,5 @@
+import { Social, Whats, AutoVideo, Router, MapPanel } from "./Experience";
+import { Instagram } from "lucide-react";
 import React, { useEffect, useState, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -49,6 +51,7 @@ import "./style.css";
 import "./pages.css";
 import "./night.css";
 import "./hostel.css";
+import "./upgrade.css";
 import { pg } from "./property";
 const price = (n) => "₹" + n.toLocaleString("en-IN");
 const brand = (
@@ -119,113 +122,13 @@ function Modal({ close, title, children }) {
     </dialog>
   );
 }
-const mapLink =
-  "https://www.google.com/maps/search/?api=1&query=" +
-  encodeURIComponent(pg.address);
-function MapPanel() {
-  const [live, load] = useState(false);
-  if (!live)
-    return (
-      <div className="map localmap">
-        <svg
-          viewBox="0 0 520 420"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <defs>
-            <pattern
-              id="blocks"
-              width="100"
-              height="80"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(-23)"
-            >
-              <rect width="100" height="80" fill="#252f32" />
-              <path
-                d="M0 0H100V80H0Z M0 40H100 M70 0V40 M32 40V80"
-                stroke="#394347"
-                strokeWidth="3"
-                fill="none"
-              />
-            </pattern>
-          </defs>
-          <rect width="520" height="420" fill="url(#blocks)" />
-          <path
-            d="M0 0L85 0L122 80L0 132ZM520 278L420 320L463 420H520"
-            fill="#344d40"
-          />
-          <path
-            d="M-20 230L550 -12M-20 390L550 148M0 500L520 280M53 0L270 510M298 -20L490 430M420 -20L610 420"
-            stroke="#4b555a"
-            strokeWidth="11"
-            fill="none"
-          />
-          <path
-            d="M154 317L320 246L285 170"
-            stroke="#94ff86"
-            strokeDasharray="5 6"
-            strokeWidth="3"
-            fill="none"
-          />
-          <circle cx="154" cy="317" r="7" fill="#d3e4ef" />
-        </svg>
-        <span>Alpha II</span>
-        <b className="pin">
-          <MapPin size={18} /> Avyan
-        </b>
-        <b className="station">
-          <TrainFront size={18} /> Alpha 1
-        </b>
-        <b className="market">G Block market</b>
-        <small>Illustration · Not to scale</small>
-        <button onClick={() => load(true)}>
-          Load map <Expand size={14} />
-        </button>
-      </div>
-    );
-  return (
-    <iframe
-      loading="lazy"
-      className="map"
-      title="Avyan location on Google Maps"
-      src={
-        "https://maps.google.com/maps?q=" +
-        encodeURIComponent(pg.address) +
-        "&z=16&output=embed"
-      }
-      referrerPolicy="no-referrer-when-downgrade"
-      allowFullScreen
-    />
-  );
-}
-function Video({ text, src = pg.video }) {
-  const [show, set] = useState(false);
-  return (
-    <>
-      <button className={text ? "clip" : "watch"} onClick={() => set(true)}>
-        {text || (
-          <>
-            <span className="circle">
-              <Play fill="currentColor" />
-            </span>
-            Watch video
-          </>
-        )}
-      </button>
-      {show && (
-        <Modal title="Video tour" close={() => set(false)}>
-          <video controls autoPlay muted playsInline src={src} />
-        </Modal>
-      )}
-    </>
-  );
-}
+const mapLink = pg.map;
 function Hero() {
   const turn = useRef(null);
   const [motion, move] = useState(
     () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [full, setFull] = useState(false);
+
   return (
     <section id="Home">
       <div className="hero wrap">
@@ -246,7 +149,10 @@ function Hero() {
             <a className="btn" href={"rooms.html"}>
               Explore rooms <ArrowRight />
             </a>
-            <Video />
+            <a className="callhero" href={phone}>
+              <Phone size={17} />
+              Call now
+            </a>
           </div>
         </div>
         <div className="display-room">
@@ -260,7 +166,7 @@ function Hero() {
               />
             }
           >
-            <Tour hero controller={turn} motion={motion && !full} />
+            <Tour hero controller={turn} motion={motion} />
           </Suspense>
           <a className="float rate" href="room.html?id=twin">
             <BedDouble />
@@ -293,13 +199,6 @@ function Hero() {
               <ArrowLeft />
             </button>
             <button
-              title="Open 3D tour"
-              aria-label="Open 3D tour"
-              onClick={() => setFull(true)}
-            >
-              <Expand />
-            </button>
-            <button
               title="Rotate right"
               aria-label="Rotate right"
               onClick={() => turn.current?.(0.42)}
@@ -316,13 +215,6 @@ function Hero() {
           </button>
         </div>
       </div>
-      {full && (
-        <Modal close={() => setFull(false)} title="Twin room in 3D">
-          <Suspense fallback="Loading…">
-            <Tour />
-          </Suspense>
-        </Modal>
-      )}
     </section>
   );
 }
@@ -360,21 +252,21 @@ function Meals() {
 }
 const Tour = lazy(() => import("./Tour"));
 function RoomTour() {
-  const [visible, set] = useState(location.hash === "#tour");
+  const [motion, move] = useState(
+    () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   return (
-    <div id="tour">
-      {visible ? (
-        <Suspense fallback={<p>Loading the room…</p>}>
-          <Tour />
-        </Suspense>
-      ) : (
-        <button className="tour launch" onClick={() => set(true)}>
-          {<img src="media/room-poster.png" alt="Twin room layout" />}
-          <span className="tag">
-            <Rotate3D /> Open 3D tour
-          </span>
-        </button>
-      )}
+    <div id="tour" className="autoTour">
+      <Suspense fallback={<img src="media/room-poster.png" alt="Twin room" />}>
+        <Tour motion={motion} />
+      </Suspense>
+      <button
+        aria-label={motion ? "Pause animation" : "Play animation"}
+        className="circle"
+        onClick={() => move(!motion)}
+      >
+        {motion ? <Pause /> : <Play />}
+      </button>
     </div>
   );
 }
@@ -420,19 +312,22 @@ import { places, categories, getPlaces, directions } from "./nearby";
 const rooms = pg.rooms;
 const nav = ["Home", "Rooms", "Dining", "Gallery", "Location", "Contact"];
 const links = nav.map((n, i) => (i ? n.toLowerCase() + ".html" : "./"));
-const slug = location.pathname
-  .split("/")
-  .pop()
-  .replace(/\.html$/, "");
-const active =
-  slug === "room"
-    ? 1
-    : Math.max(
-        0,
-        nav.findIndex((n) => n.toLowerCase() === slug),
-      );
-const query = new URLSearchParams(location.search);
-const selected = rooms.find((r) => r.id === query.get("id")) || rooms[1];
+function current() {
+  const slug = location.pathname
+    .split("/")
+    .pop()
+    .replace(/\.html$/, "");
+  const active =
+    slug === "room"
+      ? 1
+      : Math.max(
+          0,
+          nav.findIndex((n) => n.toLowerCase() === slug),
+        );
+  const query = new URLSearchParams(location.search);
+  const selected = rooms.find((r) => r.id === query.get("id")) || rooms[1];
+  return { slug, active, selected, query };
+}
 const range = (r, x = 1) => price(r.rent * x) + "–" + price(r.high * x);
 const pic = (id, alt = "", style = "") => (
   <img
@@ -464,180 +359,170 @@ function Action({ type = 1, room, children, style = "btn", plan }) {
   );
 }
 function Form({ type = 3, room, plan }) {
-  const [message, review] = useState("");
-  const [choice, choose] = useState(room?.id || "");
-  const [term, select] = useState(plan || "Monthly");
-  const r = rooms.find((r) => r.id === choice);
-  const [copied, copy] = useState(false);
-  const [saved, status] = useState("");
-  function submit(e) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    review(
-      [
-        "Hi " + pg.name + ",",
-        "I’m " + f.get("name").trim() + " (" + f.get("mobile") + ").",
-        type === 0
-          ? "Please call me about availability."
-          : type === 1
-            ? "I’d like to book a seat. Please confirm availability and final pricing."
-            : "Please share room details and availability.",
-        r ? r.title + " · " + term : "Any room",
-        f.get("date") ? "Move-in date: " + f.get("date") : "",
-        f.get("note"),
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    );
-  }
-  const today = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Kolkata",
-  }).format(new Date());
+  const [choice, choose] = useState(room?.id || ""),
+    [term, select] = useState(plan || "Monthly"),
+    [state, status] = useState("");
+  const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
   if (type === 2)
     return (
-      <>
-        <p>
-          Resident sign-in is coming soon. No account is required to enquire or
-          book a seat.
-        </p>
-        <a href="contact.html" className="btn">
-          Contact Avyan
-        </a>
-      </>
+      <p>
+        Resident sign-in is coming soon. You can enquire without an account.
+      </p>
     );
-  return (
-    <>
-      <form hidden={!!message} onSubmit={submit} className="shortform">
-        <label>
-          Name
-          <input
-            name="name"
-            placeholder="Your name"
-            autoComplete="name"
-            pattern={".*\\S.*"}
-            maxLength={65}
-            required
-          />
-        </label>
-        <label>
-          Mobile number
-          <input
-            name="mobile"
-            type="tel"
-            autoComplete="tel"
-            inputMode="numeric"
-            placeholder="10-digit number"
-            pattern="[0-9]{10}"
-            maxLength={10}
-            required
-          />
-        </label>
-        {type !== 0 && (
-          <label>
-            Room
-            <select
-              required={type === 1}
-              value={choice}
-              onChange={(e) => {
-                choose(e.target.value);
-                select("Monthly");
-              }}
-            >
-              <option value="">
-                {type === 1 ? "Choose a room" : "Any room"}
-              </option>
-              {rooms.map((x) => (
-                <option value={x.id} key={x.id}>
-                  {x.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {choice === "twin" && (
-          <label>
-            Plan
-            <select value={term} onChange={(e) => select(e.target.value)}>
-              <option>Monthly</option>
-              <option>Yearly</option>
-            </select>
-          </label>
-        )}
-        {type === 1 && (
-          <label>
-            Move-in date (optional)
-            <input type="date" name="date" min={today} />
-          </label>
-        )}
-        {type === 3 && (
-          <label>
-            Question (optional)
-            <input
-              name="note"
-              maxLength={250}
-              placeholder="What would you like to know?"
-            />
-          </label>
-        )}
-        <button className="btn">
-          Review request <ArrowRight />
+  if (state === "ok")
+    return (
+      <div role="status">
+        <h3>Enquiry sent</h3>
+        <p>
+          We received your request. Your seat is confirmed only after the team
+          contacts you.
+        </p>
+        <button className="req" onClick={() => status("")}>
+          New enquiry
         </button>
-        <small>
-          {pg.phone
-            ? "Send via WhatsApp after review."
-            : "Demo preview · No requests are sent."}
-        </small>
-      </form>
-      {message && (
-        <div className="review">
-          <p className="draft">{message}</p>
-          {pg.phone ? (
-            <a
-              className="btn"
-              href={wa(message)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Send on WhatsApp <ArrowUpRight />
-            </a>
-          ) : (
-            <>
-              <p>
-                Preview only. The manager’s number is pending. No request was
-                sent.
-              </p>
-              <button
-                className="btn"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(message);
-                    copy(true);
-                  } catch {
-                    status("Select the message above to copy it.");
-                  }
-                }}
-              >
-                {copied ? "Copied" : "Copy message"}
-              </button>
-              {saved}
-            </>
-          )}
-          <button
-            className="edit"
-            onClick={() => {
-              review("");
-              copy(false);
-              status("");
+      </div>
+    );
+  async function submit(e) {
+    e.preventDefault();
+    if (state === "sending") return;
+    const data = new FormData(e.currentTarget);
+    const subject = actions[type] || "Room enquiry";
+    const roomName = rooms.find((r) => r.id === choice)?.title || "Any room";
+    const message = [
+      "Hi Avyan, " + subject,
+      "Name: " + data.get("name").trim(),
+      "Mobile: " + data.get("mobile"),
+      "Room: " + roomName,
+      choice && "Plan: " + term,
+      data.get("date") && "Move-in: " + data.get("date"),
+      data.get("note"),
+    ]
+      .filter(Boolean)
+      .join("\n");
+    if (e.nativeEvent.submitter?.value === "whatsapp") {
+      window.location.assign(wa(message));
+      return;
+    }
+    data.set("subject", "Avyan PG · " + subject);
+    data.set("room", roomName);
+    data.set("plan", choice ? term : "Undecided");
+    data.set("message", message);
+    status("sending");
+    const controller = new AbortController(),
+      timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch(pg.endpoint, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: data,
+        signal: controller.signal,
+      });
+      status(res.ok ? "ok" : "error");
+    } catch {
+      status("error");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return (
+    <form
+      className="shortform"
+      method="post"
+      action={pg.endpoint}
+      onSubmit={submit}
+    >
+      <label>
+        Name
+        <input
+          name="name"
+          placeholder="Your name"
+          autoComplete="name"
+          pattern={".*\\S.*"}
+          maxLength={65}
+          required
+        />
+      </label>
+      <label>
+        Mobile number
+        <input
+          name="mobile"
+          type="tel"
+          autoComplete="tel"
+          inputMode="numeric"
+          placeholder="10-digit number"
+          pattern="[0-9]{10}"
+          maxLength={10}
+          required
+        />
+      </label>
+      {type !== 0 && (
+        <label>
+          Room
+          <select
+            required={type === 1}
+            value={choice}
+            onChange={(e) => {
+              choose(e.target.value);
+              select("Monthly");
             }}
           >
-            Edit details
-          </button>
-        </div>
+            <option value="">
+              {type === 1 ? "Choose a room" : "Any room"}
+            </option>
+            {rooms.map((x) => (
+              <option value={x.id} key={x.id}>
+                {x.title}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
-    </>
+      {choice === "twin" && (
+        <label>
+          Plan
+          <select value={term} onChange={(e) => select(e.target.value)}>
+            <option>Monthly</option>
+            <option>Yearly</option>
+          </select>
+        </label>
+      )}
+      {type === 1 && (
+        <label>
+          Move-in date (optional)
+          <input type="date" name="date" min={today} />
+        </label>
+      )}
+      {type === 3 && (
+        <label>
+          Question (optional)
+          <input
+            name="note"
+            maxLength={250}
+            placeholder="What would you like to know?"
+          />
+        </label>
+      )}
+      <div className="channels">
+        <button disabled={state === "sending"} value="whatsapp" className="req">
+          <Whats />
+          WhatsApp
+        </button>
+        <button className="btn" disabled={state === "sending"} value="email">
+          <Mail size={16} />
+          {state === "sending" ? "Sending…" : "Submit"}
+        </button>
+      </div>
+      <small>WhatsApp opens a draft. Submit sends your enquiry by email.</small>
+      {state === "error" && (
+        <p role="alert">
+          Couldn’t confirm delivery. Try again or use WhatsApp.
+        </p>
+      )}
+    </form>
   );
 }
 function Header() {
+  const { slug, active, selected, query } = current();
   return (
     <header className={active ? "solid" : ""}>
       <div className="wrap spread">
@@ -650,10 +535,11 @@ function Header() {
           ))}
         </nav>
         <div className="toolsbar">
-          <Action type={0} style="req">
+          <Social />
+          <a className="req" href={phone} aria-label="Call 70885 65919">
             <Phone size={15} />
-            <span>Request call</span>
-          </Action>
+            <span>Call now</span>
+          </a>
           <Action />
           <Action type={2} style="signin">
             <UserRound size={17} />
@@ -665,6 +551,7 @@ function Header() {
   );
 }
 function Footer() {
+  const { slug, active, selected, query } = current();
   return (
     <>
       <footer>
@@ -684,6 +571,12 @@ function Footer() {
               </b>
             </a>
           </div>
+          <div className="footcontact">
+            <Action type={2} style="footlogin" />
+            <a href={phone}>+91 70885 65919</a>
+            <a href={"mailto:" + pg.email}>{pg.email}</a>
+            <Action type={0} style="accent" />
+          </div>
           <div className="spread fine">
             <span>
               © {new Date().getFullYear()} {pg.name}
@@ -697,7 +590,7 @@ function Footer() {
         </div>
       </footer>
       <div className="mobile">
-        {[House, BedDouble, Utensils, Images, MapPin, Phone].map((Icon, i) => (
+        {[House, BedDouble, Utensils, Images, MapPin, Mail].map((Icon, i) => (
           <a key={i} className={i === active ? "active" : ""} href={links[i]}>
             <Icon />
             {nav[i]}
@@ -771,15 +664,9 @@ function Cards() {
       {rooms.map((r) => (
         <article className="stay card" key={r.id}>
           <div className="room-photo">
-            <a href={details(r)}>{pic(r.photos[0], r.title)}</a>
-            <Video
-              text={
-                <>
-                  <Play size={13} fill="currentColor" />
-                  Tour video
-                </>
-              }
+            <AutoVideo
               src={"media/" + r.id + ".mp4"}
+              poster={"media/" + r.photos[0] + ".jpg"}
             />
           </div>
           <div className="stay-body">
@@ -855,87 +742,35 @@ function Plans({ room }) {
     </div>
   );
 }
-function Lightbox({ items, index, close }) {
-  const [i, set] = useState(index);
-  function move(by) {
-    set((v) => (v + by + items.length) % items.length);
-  }
-  useEffect(() => {
-    function keys(e) {
-      if (e.key === "ArrowLeft") move(-1);
-      if (e.key === "ArrowRight") move(1);
-    }
-    window.addEventListener("keydown", keys);
-    return () => window.removeEventListener("keydown", keys);
-  }, [items]);
-  const [id, name, video] = items[i];
-  return (
-    <Modal title={name} close={close}>
-      {video ? (
-        <video
-          key={video}
-          controls
-          autoPlay
-          muted
-          playsInline
-          src={"media/" + video}
-        />
-      ) : (
-        pic(id, name, "large")
-      )}
-      <div className="spread">
-        <button
-          className="circle"
-          aria-label="Previous"
-          onClick={() => move(-1)}
-        >
-          <ArrowLeft />
-        </button>
-        {i + 1} / {items.length}
-        <button className="circle" aria-label="Next" onClick={() => move(1)}>
-          <ArrowRight />
-        </button>
-      </div>
-    </Modal>
-  );
-}
 function Grid({ items }) {
-  const [at, set] = useState(null);
   return (
-    <>
-      <div className="photos">
-        {items.map(([id, name, video], i) => (
-          <button key={name} onClick={() => set(i)}>
-            {pic(id, name)}
-            <span>
-              {video && <Play size={16} />}
-              {name}
-              <Expand size={15} />
-            </span>
-          </button>
-        ))}
-      </div>
-      {at !== null && (
-        <Lightbox items={items} index={at} close={() => set(null)} />
-      )}
-    </>
+    <div className="photos">
+      {items.map(([id, name, video]) => (
+        <article key={name}>
+          {video ? (
+            <AutoVideo poster={"media/" + id + ".jpg"} src={"media/" + video} />
+          ) : (
+            pic(id, name)
+          )}
+          <span>
+            {video && <Play size={14} />}
+            {name}
+          </span>
+        </article>
+      ))}
+    </div>
   );
 }
 function Film({ r }) {
-  const [i, set] = useState(0),
-    [open, show] = useState(false);
+  const [i, set] = useState(0);
   return (
     <div className="filmview">
-      <button
-        className="still"
-        aria-label="Enlarge room photo"
-        onClick={() => show(true)}
-      >
+      <div className="still">
         {pic(r.photos[i], r.title, "mainpic")}
         <span>
-          <Expand size={16} /> {i + 1} / {r.photos.length}
+          {i + 1} / {r.photos.length}
         </span>
-      </button>
+      </div>
       <div className="film">
         {r.photos.map((id, k) => (
           <button
@@ -948,13 +783,6 @@ function Film({ r }) {
           </button>
         ))}
       </div>
-      {open && (
-        <Lightbox
-          items={r.photos.map((id) => [id, r.title])}
-          index={i}
-          close={() => show(false)}
-        />
-      )}
     </div>
   );
 }
@@ -998,11 +826,8 @@ function Room({ r }) {
             r.title + " walkthrough",
             "See the sample room and facilities before you visit.",
           )}
-          <video
+          <AutoVideo
             poster={"media/" + r.photos[0] + ".jpg"}
-            controls
-            playsInline
-            preload="none"
             src={"media/" + r.id + ".mp4"}
           />
         </div>
@@ -1118,8 +943,8 @@ function Nearby({ compact = false }) {
     <div className="nearby">
       <div className="near-head">
         <div>
-          {label("Explore from G Block")}
-          <h2>Near Avyan</h2>
+          {label("Around Alpha II, Greater Noida")}
+          <h2>Nearby colleges, metro &amp; daily essentials</h2>
         </div>
         {compact ? (
           <a href="location.html">
@@ -1156,7 +981,7 @@ function Nearby({ compact = false }) {
         </small>
       )}
       <div className={"near-grid " + (compact ? "reel" : "")}>
-        {results.slice(0, compact ? results.length : limit).map((p, i) => {
+        {results.slice(0, compact ? 4 : limit).map((p, i) => {
           const k = categories.indexOf(p.category),
             Icon = icons[k];
           return (
@@ -1167,7 +992,6 @@ function Nearby({ compact = false }) {
               target="_blank"
               rel="noreferrer"
             >
-              {!compact && pic(cover[k], "")}
               <div>
                 <small>
                   <Icon size={15} />
@@ -1209,8 +1033,7 @@ function Nearby({ compact = false }) {
       )}
       {!compact && (
         <p className="fine">
-          Open directions for the current route and travel time. Category photos
-          are illustrative.
+          Open directions for the current route and travel time.
         </p>
       )}
     </div>
@@ -1396,7 +1219,9 @@ function Dining() {
         <div className="duo">
           <div>
             {head("Sample weekly menu", "On your plate")}
-            <Meals />
+            <div className="days">
+              <Meals />
+            </div>
           </div>
           {pic("meal", "Paneer curry", "mainpic")}
         </div>
@@ -1427,6 +1252,7 @@ function Dining() {
   );
 }
 function Gallery() {
+  const { slug, active, selected, query } = current();
   const cats = ["All", ...Object.keys(pg.gallery)];
   const [i, set] = useState(Math.max(0, cats.indexOf(query.get("type"))));
   return (
@@ -1435,7 +1261,7 @@ function Gallery() {
         {head(
           "Photos & videos",
           "Inside Avyan",
-          "Select a photo or tour to open it.",
+          "Room tours play silently as you scroll.",
         )}
         <Tabs items={cats} value={i} change={set} />
         <Grid
@@ -1465,17 +1291,13 @@ function Contact() {
               "Ask about a vacant bed, rent or a visit.",
             )}
             {[
+              [Phone, "Phone", "+91 70885 65919", phone],
+              [MessageCircle, "WhatsApp", "+91 70885 65919", send],
               [
-                Phone,
-                "Phone",
-                pg.phone ? "+" + pg.phone : "Request a call",
-                phone,
-              ],
-              [
-                MessageCircle,
-                "WhatsApp",
-                pg.phone ? "Chat with us" : "Preview enquiry",
-                send,
+                Instagram,
+                "Instagram",
+                "@avyan_residency_pg_hostel",
+                pg.instagram,
               ],
               [Mail, "Email", pg.email, "mailto:" + pg.email],
               [MapPin, "Address", pg.address, mapLink],
@@ -1506,10 +1328,15 @@ function Contact() {
   );
 }
 function App() {
+  const { slug, active, selected, query } = current();
   const [request, open] = useState(null);
   useTilt();
   useEffect(() => {
-    if (slug === "room") document.title = selected.title + " | " + pg.name;
+    document.title =
+      (slug === "room" ? selected.title : nav[active]) +
+      " | " +
+      pg.name +
+      " | Alpha II";
     const target = location.hash.slice(1);
     if (target)
       requestAnimationFrame(() =>
@@ -1535,4 +1362,8 @@ function App() {
     </Requests.Provider>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(<Router App={App} />);
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  window.addEventListener("load", () =>
+    navigator.serviceWorker.register("./sw.js").catch(() => {}),
+  );

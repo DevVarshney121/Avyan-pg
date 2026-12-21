@@ -39,14 +39,15 @@ export default function Tour({ hero = false, controller, motion = false }) {
     const orbit = new OrbitControls(camera, renderer.domElement);
     orbit.target.set(0, 1.15, 0);
     orbit.enablePan = false;
-    orbit.enableZoom = !hero;
+    orbit.enableZoom = false;
+    orbit.rotateSpeed = 0.38;
     orbit.minZoom = 0.77;
     orbit.maxZoom = 2.2;
     orbit.minPolarAngle = 0.08;
     orbit.maxPolarAngle = 1.44;
     orbit.minAzimuthAngle = -0.66;
     orbit.maxAzimuthAngle = 1.55;
-    if (hero) renderer.domElement.style.touchAction = "pan-y";
+    renderer.domElement.style.touchAction = "pan-y";
     const place = (theta = 0.64, phi = 1.02) => {
       camera.position.setFromSphericalCoords(12, phi, theta).add(orbit.target);
       orbit.update();
@@ -120,7 +121,7 @@ export default function Tour({ hero = false, controller, motion = false }) {
       );
       previous = offset;
     }
-    if (hero) drift = requestAnimationFrame(glide);
+    drift = requestAnimationFrame(glide);
     orbit.addEventListener("start", () => {
       dragging = true;
     });
@@ -214,7 +215,7 @@ export default function Tour({ hero = false, controller, motion = false }) {
       )}
       {!hero && status === "ready" && (
         <div className="spread">
-          <small>Drag to rotate · Pinch or scroll to zoom</small>
+          <small>Drag to rotate</small>
           <button onClick={() => reset.current()}>Reset view</button>
         </div>
       )}

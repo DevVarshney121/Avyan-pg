@@ -12,10 +12,17 @@
       content="Explore Avyan Resident PG & Hostel for boys in Alpha II, Greater Noida. Compare room rents, explore a 3D layout and request a visit."
     />
     <title>Contact | Avyan Resident PG & Hostel | Alpha II, Greater Noida</title>
-    <link rel="icon" href="data:," />
+    <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon192.png"><link rel="apple-touch-icon" href="./icon192.png">
+<script>
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installEvent=e;window.dispatchEvent(new Event("av-install"))})
+</script>
+<style>
+#splash{position:fixed;inset:0;display:grid;place-content:center;text-align:center;justify-items:center;gap:7px;background:#191d20;color:white;font:700 25px system-ui;z-index:9999;animation:leave .22s .95s forwards;pointer-events:none}
+#splash small{font:500 13px system-ui;letter-spacing:3px;color:#a8bbb1}#splash i{width:40px;height:40px;border:3px solid #394b40;border-top-color:#90fa80;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:6px}@keyframes spin{to{transform:rotate(360deg)}}@keyframes leave{to{opacity:0;visibility:hidden}}@media(prefers-reduced-motion:reduce){#splash i{animation:none}}
+</style>
   </head>
   <body style="margin: 0">
-    <div id="root"></div>
+    <div id="splash" aria-hidden="true"><i></i>Avyan PG<small>Alpha 2</small></div><div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

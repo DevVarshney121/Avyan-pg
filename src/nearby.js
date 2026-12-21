@@ -38,7 +38,7 @@ export const categories = ["Colleges", "Metro", "Markets", "Hospitals"];
 export function directions(place) {
   const params = new URLSearchParams({
     api: "1",
-    origin: pg.address,
+    origin: pg.coordinates,
     destination: [
       place.name,
       place.area,
