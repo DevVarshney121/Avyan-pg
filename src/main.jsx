@@ -520,7 +520,8 @@ function SignInForm({ onClose }) {
         <div style={{ textAlign: "center", marginBottom: 6 }}>
           <h4 style={{ margin: "0 0 6px", fontSize: 18 }}>Check your email</h4>
           <p style={{ margin: 0, fontSize: 13, opacity: 0.8 }}>
-            To continue, click the link sent to <b>{email}</b>
+            Click the <b>Log In</b> link sent to <b>{email}</b> (or enter the
+            6-digit code if shown).
           </p>
           <div
             style={{
