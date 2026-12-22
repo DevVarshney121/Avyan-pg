@@ -92,6 +92,7 @@ function DevAdminLogin() {
           password,
         });
         if (authErr) throw new Error("Invalid username or password");
+        localStorage.setItem("avyan_admin_login_at", String(Date.now()));
       }
     } catch (ex) {
       setErr(ex.message || "Authentication failed");
@@ -250,15 +251,46 @@ export default function AdminApp({ onExit }) {
   useEffect(() => {
     document.title = "Avyan PG · Admin";
     supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s && s.user?.email?.toLowerCase() === ADMIN_EMAIL ? s : null);
+      if (s && s.user?.email?.toLowerCase() === ADMIN_EMAIL) {
+        if (!localStorage.getItem("avyan_admin_login_at")) {
+          localStorage.setItem("avyan_admin_login_at", String(Date.now()));
+        }
+        setSession(s);
+      } else {
+        setSession(null);
+      }
       setAuthReady(true);
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_ev, s) => {
-      setSession(s && s.user?.email?.toLowerCase() === ADMIN_EMAIL ? s : null);
+      if (s && s.user?.email?.toLowerCase() === ADMIN_EMAIL) {
+        if (!localStorage.getItem("avyan_admin_login_at")) {
+          localStorage.setItem("avyan_admin_login_at", String(Date.now()));
+        }
+        setSession(s);
+      } else {
+        setSession(null);
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // Hidden 5-minute auto-logout timer (no visible timer in UI)
+  useEffect(() => {
+    if (!session) return;
+    const FIVE_MIN = 5 * 60 * 1000;
+    const checkExpiry = async () => {
+      const loginAt = Number(localStorage.getItem("avyan_admin_login_at") || 0);
+      if (loginAt && Date.now() - loginAt >= FIVE_MIN) {
+        localStorage.removeItem("avyan_admin_login_at");
+        await supabase.auth.signOut();
+        setSession(null);
+      }
+    };
+    checkExpiry();
+    const id = setInterval(checkExpiry, 5000);
+    return () => clearInterval(id);
+  }, [session]);
 
   const loadAll = useCallback(async () => {
     if (!session) return;
@@ -349,9 +381,20 @@ export default function AdminApp({ onExit }) {
     <div className={"admin-root " + (theme === "dark" ? "dark" : "")}>
       <div className="mobile-bar">
         <strong>Avyan PG Admin</strong>
-        <button className="btn btn-outline btn-sm" onClick={() => setMobileOpen(!mobileOpen)}>
-          {mobileOpen ? <X size={16} /> : <Menu size={16} />}
-        </button>
+        <div className="row-actions">
+          <button
+            className="btn btn-danger btn-sm"
+            onClick={async () => {
+              localStorage.removeItem("avyan_admin_login_at");
+              await supabase.auth.signOut();
+            }}
+          >
+            <LogOut size={14} /> Logout
+          </button>
+          <button className="btn btn-outline btn-sm" onClick={() => setMobileOpen(!mobileOpen)}>
+            {mobileOpen ? <X size={16} /> : <Menu size={16} />}
+          </button>
+        </div>
       </div>
 
       <div className="app-shell">
@@ -394,12 +437,13 @@ export default function AdminApp({ onExit }) {
             <button
               className="nav-btn"
               onClick={async () => {
+                localStorage.removeItem("avyan_admin_login_at");
                 await supabase.auth.signOut();
               }}
               style={{ color: "var(--danger)" }}
             >
               <LogOut size={17} />
-              Sign Out
+              Logout
             </button>
           </div>
         </aside>

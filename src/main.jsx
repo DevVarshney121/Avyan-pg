@@ -1988,21 +1988,19 @@ function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // Gentle one-time-per-session Sign-in reminder for non-logged-in visitors
+  // Sign-in reminder popup every 4 minutes if user is not logged in (dismissible with X)
   useEffect(() => {
     if (isDevAdmin || residentUser) return;
-    try {
-      if (sessionStorage.getItem("avyan_signin_prompted")) return;
-      const timer = setTimeout(() => {
-        if (!sessionStorage.getItem("avyan_signin_prompted")) {
-          sessionStorage.setItem("avyan_signin_prompted", "1");
-          open({ type: 2 });
-        }
-      }, 4000);
-      return () => clearTimeout(timer);
-    } catch {
-      // Ignore storage errors
-    }
+    const firstTimer = setTimeout(() => {
+      open((prev) => prev || { type: 2 });
+    }, 4000);
+    const repeatTimer = setInterval(() => {
+      open((prev) => prev || { type: 2 });
+    }, 4 * 60 * 1000);
+    return () => {
+      clearTimeout(firstTimer);
+      clearInterval(repeatTimer);
+    };
   }, [isDevAdmin, residentUser]);
 
   useSecurityLock();
