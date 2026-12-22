@@ -416,7 +416,7 @@ function SignInForm({ onClose }) {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: window.location.origin + "/",
+          redirectTo: window.location.origin + window.location.pathname,
           queryParams: {
             prompt: "select_account",
           },
@@ -480,6 +480,14 @@ function SignInForm({ onClose }) {
       if (signUpData?.session && signUpData?.user) {
         setUser(signUpData.user);
         if (onClose) onClose();
+      } else if (
+        signUpData?.user &&
+        Array.isArray(signUpData.user.identities) &&
+        signUpData.user.identities.length === 0
+      ) {
+        setErr(
+          "This email is already linked to Google. Please click 'Continue with Google' above.",
+        );
       } else {
         setMsg(
           "Account created! Check your email inbox and click the confirmation link to sign in.",
@@ -1924,7 +1932,13 @@ function App() {
 
   // Sign-in reminder popup every 4 minutes if user is not logged in (dismissible with X)
   useEffect(() => {
-    if (isDevAdmin || residentUser) return;
+    if (
+      isDevAdmin ||
+      residentUser ||
+      location.hash.includes("access_token") ||
+      location.search.includes("code=")
+    )
+      return;
     const firstTimer = setTimeout(() => {
       open((prev) => prev || { type: 2 });
     }, 4000);

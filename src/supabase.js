@@ -108,7 +108,7 @@ export async function trackEnquiry({
   note = "",
 }) {
   try {
-    await supabase.from("enquiries").insert({
+    const { error } = await supabase.from("enquiries").insert({
       channel,
       enquiry_type: enquiryType,
       name,
@@ -118,10 +118,11 @@ export async function trackEnquiry({
       plan,
       move_in_date: moveInDate,
       note,
-      page_path: location.pathname + location.search,
+      page_path: (location.pathname + location.search).slice(0, 240),
     });
-  } catch {
-    // Non-blocking tracking
+    if (error) console.error("Enquiry save error:", error.message);
+  } catch (err) {
+    console.error("Enquiry save failed:", err);
   }
 }
 
