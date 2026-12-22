@@ -1963,6 +1963,7 @@ function App() {
       const u = session?.user;
       if (u && u.email && u.email.toLowerCase() !== "avyanpg@gmail.com") {
         setResidentUser(u);
+        open((prev) => (prev?.type === 2 ? null : prev));
         try {
           await supabase.from("resident_users").upsert(
             {
