@@ -22,11 +22,12 @@ function ImageInput({ label, value, onChange, folder = "cms" }) {
   return (
     <div className="field">
       <label>{label}</label>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           placeholder="media/twin.jpg or https://..."
+          style={{ flex: 1, minWidth: 160 }}
         />
         <label className="btn btn-outline btn-sm" style={{ cursor: "pointer", whiteSpace: "nowrap" }}>
           <Upload size={14} /> {uploading ? "Uploading..." : "Upload"}

@@ -23,19 +23,24 @@
 }
 
 .admin-root.dark {
-  --bg: #0b0f13;
-  --surface: #12181f;
-  --surface-2: #19222b;
-  --border: #232f3b;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #22c55e;
-  --accent-soft: rgba(34, 197, 94, 0.14);
-  --accent-text: #4ade80;
+  --bg: #0c100e;
+  --surface: #141a17;
+  --surface-2: #1b231f;
+  --border: #26312c;
+  --text: #f3f5f4;
+  --muted: #9ca8a2;
+  --accent: #a3e635;
+  --accent-soft: rgba(163, 230, 53, 0.14);
+  --accent-text: #bef264;
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.14);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.14);
+}
+
+.admin-root {
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 .admin-root * {
@@ -183,6 +188,8 @@
   padding: 24px 32px 48px;
   max-width: 1200px;
   width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 .admin-root .topbar {
@@ -263,6 +270,8 @@
   border-radius: var(--radius);
   padding: 20px;
   margin-bottom: 20px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .admin-root .panel-head {
