@@ -414,26 +414,13 @@ function SignInForm({ onClose }) {
     setMsg("");
     setBusy(true);
     try {
-      const settingsRes = await fetch(
-        "https://ljvcscfjlrolwzqjtfqf.supabase.co/auth/v1/settings",
-        {
-          headers: {
-            apikey:
-              import.meta.env.VITE_SUPABASE_ANON_KEY ||
-              "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqdmNzY2ZqbHJvbHd6cWp0ZnFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4ODYyMjIsImV4cCI6MjExMzQ2MjIyMn0.fOmd_uhjfDcnLSmIYXSVd_inOiq5vfocworH1dfRHwA",
-          },
-        },
-      );
-      const settings = await settingsRes.json();
-      if (!settings?.external?.google) {
-        throw new Error(
-          "Google login is not enabled yet on Supabase. Please use 'Continue with email' below, or enable Google Provider in Supabase Auth settings.",
-        );
-      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: window.location.origin + window.location.pathname,
+          redirectTo: window.location.origin + "/",
+          queryParams: {
+            prompt: "select_account",
+          },
         },
       });
       if (error) throw error;
