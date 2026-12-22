@@ -12,7 +12,7 @@
   --danger-soft: #fee2e2;
   --warn: #d97706;
   --warn-soft: #fef3c7;
-  --radius: 8px;
+  --radius: 10px;
 
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   background: var(--bg);
@@ -20,6 +20,43 @@
   line-height: 1.5;
   min-height: 100vh;
   touch-action: pan-x pan-y;
+}
+
+.admin-root.dark {
+  --bg: #0b0f13;
+  --surface: #12181f;
+  --surface-2: #19222b;
+  --border: #232f3b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #22c55e;
+  --accent-soft: rgba(34, 197, 94, 0.14);
+  --accent-text: #4ade80;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.14);
+}
+
+.admin-root * {
+  box-sizing: border-box;
+}
+
+.admin-root input,
+.admin-root select,
+.admin-root textarea {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font: inherit;
+}
+
+.admin-root input:focus,
+.admin-root select:focus,
+.admin-root textarea:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
 }
 
 .admin-root .login-shell {
@@ -70,42 +107,6 @@
   margin: 0 0 12px !important;
 }
 
-.admin-root .source-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.admin-root .source-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.admin-root .source-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-}
-
-.admin-root .source-track {
-  height: 7px;
-  background: var(--surface-2);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.admin-root .source-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 999px;
-}
-
-.admin-root * {
-  box-sizing: border-box;
-}
-
 .admin-root .app-shell {
   display: grid;
   grid-template-columns: 248px 1fr;
@@ -118,7 +119,7 @@
   padding: 20px 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -148,7 +149,7 @@
   width: 100%;
   padding: 9px 12px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
   font-size: 14px;
@@ -175,7 +176,7 @@
   border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .admin-root .main-area {
@@ -189,7 +190,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
   flex-wrap: wrap;
 }
 
@@ -222,7 +223,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .admin-root .kpi-card {
@@ -313,11 +314,7 @@
 .admin-root .field textarea {
   width: 100%;
   padding: 9px 11px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
   font-size: 14px;
-  color: var(--text);
 }
 
 .admin-root .btn {
@@ -326,7 +323,7 @@
   justify-content: center;
   gap: 7px;
   padding: 8px 14px;
-  border-radius: 6px;
+  border-radius: 7px;
   border: 1px solid transparent;
   background: var(--accent);
   color: #ffffff;
@@ -335,15 +332,20 @@
   cursor: pointer;
 }
 
+.admin-root.dark .btn {
+  color: #052e16;
+  font-weight: 600;
+}
+
 .admin-root .btn-outline {
   background: var(--surface);
   border-color: var(--border);
-  color: var(--text);
+  color: var(--text) !important;
 }
 
 .admin-root .btn-danger {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger) !important;
 }
 
 .admin-root .btn-sm {
@@ -403,12 +405,81 @@
 
 .admin-root .badge.amber {
   background: var(--warn-soft);
-  color: #92400e;
+  color: var(--warn);
 }
 
 .admin-root .badge.red {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.admin-root .source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-root .source-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-root .source-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.admin-root .source-track {
+  height: 7px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.admin-root .source-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.admin-root .donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.admin-root .donut-ring {
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.admin-root .donut-hole {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-root .donut-hole strong {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.admin-root .donut-hole small {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .admin-root .bar-chart {
@@ -433,7 +504,7 @@
 .admin-root .bar-stack {
   width: 100%;
   max-width: 28px;
-  background: #cbd5e1;
+  background: var(--surface-2);
   border-radius: 4px 4px 0 0;
   position: relative;
   overflow: hidden;
@@ -458,7 +529,7 @@
   bottom: 20px;
   right: 20px;
   background: var(--text);
-  color: #fff;
+  color: var(--bg);
   padding: 10px 16px;
   border-radius: 8px;
   font-size: 13px;
@@ -476,14 +547,20 @@
   border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--surface);
+  color: var(--text);
   font-size: 13px;
   cursor: pointer;
 }
 
 .admin-root .pill-tab.active {
-  background: var(--text);
-  color: #fff;
-  border-color: var(--text);
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.admin-root.dark .pill-tab.active {
+  color: #052e16;
+  font-weight: 600;
 }
 
 .admin-root .thumb {
@@ -522,46 +599,4 @@
   .admin-root .form-grid {
     grid-template-columns: 1fr;
   }
-}
-
-.signin-box {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.google-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  color: #111827;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.google-btn:hover {
-  background: #f9fafb;
-}
-
-.signin-divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #6b7280;
-  font-size: 12px;
-}
-
-.signin-divider::before,
-.signin-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: #e5e7eb;
 }

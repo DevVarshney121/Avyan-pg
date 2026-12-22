@@ -1988,6 +1988,23 @@ function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Gentle one-time-per-session Sign-in reminder for non-logged-in visitors
+  useEffect(() => {
+    if (isDevAdmin || residentUser) return;
+    try {
+      if (sessionStorage.getItem("avyan_signin_prompted")) return;
+      const timer = setTimeout(() => {
+        if (!sessionStorage.getItem("avyan_signin_prompted")) {
+          sessionStorage.setItem("avyan_signin_prompted", "1");
+          open({ type: 2 });
+        }
+      }, 4000);
+      return () => clearTimeout(timer);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isDevAdmin, residentUser]);
+
   useSecurityLock();
   useTilt();
   useEffect(() => {

@@ -3,20 +3,28 @@ import {
   ArrowLeft,
   BarChart3,
   BedDouble,
+  Home,
   Images,
   LayoutGrid,
   ListChecks,
   LogOut,
+  Mail,
   Menu,
+  Moon,
   Settings,
   ShieldCheck,
+  Sun,
   Utensils,
   X,
 } from "lucide-react";
 import { supabase } from "../supabase";
 import { ADMIN_EMAIL } from "./helpers";
 import "./admin.css";
-import { AnalyticsView } from "./AnalyticsView";
+import {
+  EnquiriesPage,
+  OverviewPage,
+  TrafficPage,
+} from "./AnalyticsView";
 import {
   DiningEditor,
   GalleryEditor,
@@ -27,7 +35,9 @@ import {
 } from "./CmsEditors";
 
 const NAV_ITEMS = [
-  { id: "analytics", label: "Traffic & Enquiries", icon: BarChart3 },
+  { id: "overview", label: "Overview", icon: Home },
+  { id: "traffic", label: "Traffic & Visitors", icon: BarChart3 },
+  { id: "enquiries", label: "Enquiries & Leads", icon: Mail },
   { id: "sections", label: "Pages & Sections", icon: LayoutGrid },
   { id: "rooms", label: "Rooms & Pricing", icon: BedDouble },
   { id: "gallery", label: "Gallery", icon: Images },
@@ -211,7 +221,10 @@ function DevAdminLogin() {
 export default function AdminApp({ onExit }) {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
-  const [tab, setTab] = useState("analytics");
+  const [tab, setTab] = useState("overview");
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("avyan_admin_theme") || "light",
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [loading, setLoading] = useState(false);
@@ -333,7 +346,7 @@ export default function AdminApp({ onExit }) {
   if (!session) return <DevAdminLogin />;
 
   return (
-    <div className="admin-root">
+    <div className={"admin-root " + (theme === "dark" ? "dark" : "")}>
       <div className="mobile-bar">
         <strong>Avyan PG Admin</strong>
         <button className="btn btn-outline btn-sm" onClick={() => setMobileOpen(!mobileOpen)}>
@@ -363,6 +376,17 @@ export default function AdminApp({ onExit }) {
           ))}
 
           <div className="sidebar-foot">
+            <button
+              className="nav-btn"
+              onClick={() => {
+                const next = theme === "dark" ? "light" : "dark";
+                setTheme(next);
+                localStorage.setItem("avyan_admin_theme", next);
+              }}
+            >
+              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              {theme === "dark" ? "White Theme" : "Dark Theme"}
+            </button>
             <button className="nav-btn" onClick={onExit}>
               <ArrowLeft size={17} />
               View Website
@@ -385,11 +409,24 @@ export default function AdminApp({ onExit }) {
             <p style={{ color: "var(--muted)" }}>Loading Avyan PG data...</p>
           ) : (
             <>
-              {tab === "analytics" && (
-                <AnalyticsView
+              {tab === "overview" && (
+                <OverviewPage
                   traffic={data.traffic}
                   enquiries={data.enquiries}
+                  onRefresh={loadAll}
+                  onGoTab={setTab}
+                />
+              )}
+              {tab === "traffic" && (
+                <TrafficPage
+                  traffic={data.traffic}
                   residents={data.residents}
+                  onRefresh={loadAll}
+                />
+              )}
+              {tab === "enquiries" && (
+                <EnquiriesPage
+                  enquiries={data.enquiries}
                   onRefresh={loadAll}
                   notify={notify}
                 />
