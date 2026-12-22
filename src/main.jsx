@@ -2024,7 +2024,7 @@ function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // Sign-in reminder popup every 4 minutes if user is not logged in (dismissible with X)
+  // Sign-in reminder popup every 4.5 minutes if user is not logged in (dismissible with X)
   useEffect(() => {
     if (
       isDevAdmin ||
@@ -2033,16 +2033,26 @@ function App() {
       location.search.includes("code=")
     )
       return;
-    const firstTimer = setTimeout(() => {
-      open((prev) => prev || { type: 2 });
-    }, 4000);
-    const repeatTimer = setInterval(() => {
-      open((prev) => prev || { type: 2 });
-    }, 4 * 60 * 1000);
-    return () => {
-      clearTimeout(firstTimer);
-      clearInterval(repeatTimer);
+    const INTERVAL_MS = 4.5 * 60 * 1000;
+    const KEY = "avyan_signin_last_shown";
+    try {
+      if (!localStorage.getItem(KEY)) {
+        localStorage.setItem(KEY, String(Date.now()));
+      }
+    } catch {}
+
+    const checkPopup = () => {
+      try {
+        const last = Number(localStorage.getItem(KEY) || 0);
+        if (Date.now() - last >= INTERVAL_MS) {
+          localStorage.setItem(KEY, String(Date.now()));
+          open((prev) => prev || { type: 2 });
+        }
+      } catch {}
     };
+
+    const timer = setInterval(checkPopup, 15000);
+    return () => clearInterval(timer);
   }, [isDevAdmin, residentUser]);
 
   useSecurityLock();
