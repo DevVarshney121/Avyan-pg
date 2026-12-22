@@ -1989,6 +1989,10 @@ function App() {
     .replace(/\/+$/, "")
     .endsWith("/devadmin");
 
+  const isPrivacy = location.pathname
+    .replace(/\/+$/, "")
+    .endsWith("/privacy");
+
   useEffect(() => {
     const syncUser = async (session) => {
       const u = session?.user;
@@ -2059,6 +2063,37 @@ function App() {
           ?.scrollIntoView({ behavior: "instant" }),
       );
   }, [cms.settings.pg_name, cms.settings.area, isDevAdmin]);
+
+  if (isPrivacy) {
+    return (
+      <div className="page p0">
+        <Header
+          residentUser={residentUser}
+          onLogout={async () => {
+            await supabase.auth.signOut();
+            setResidentUser(null);
+          }}
+        />
+        <main>
+          <Block>
+            {head("Privacy Policy", cms.settings.pg_name)}
+            <p>
+              We collect only the contact and sign-in details you voluntarily
+              provide (such as your name, email address, and phone number) to
+              respond to room enquiries, manage resident access, and improve
+              website experience.
+            </p>
+            <p>
+              We do not sell or share your personal information with third
+              parties. To request deletion of your data, email{" "}
+              <a href={"mailto:" + cms.settings.email}>{cms.settings.email}</a>.
+            </p>
+          </Block>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (isDevAdmin) {
     return (

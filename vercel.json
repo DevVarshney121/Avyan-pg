@@ -2,6 +2,7 @@
   "cleanUrls": true,
   "rewrites": [
     { "source": "/devadmin", "destination": "/devadmin.html" },
+    { "source": "/privacy", "destination": "/index.html" },
     { "source": "/rooms", "destination": "/rooms.html" },
     { "source": "/dining", "destination": "/dining.html" },
     { "source": "/gallery", "destination": "/gallery.html" },
