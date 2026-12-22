@@ -395,8 +395,7 @@ function Action({ type = 1, room, children, style = "btn", plan }) {
 function SignInForm({ onClose }) {
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState("");
-  const [step, setStep] = useState("choose"); // choose | verify
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -430,51 +429,64 @@ function SignInForm({ onClose }) {
     }
   }
 
-  async function sendEmailCode(e) {
-    if (e) e.preventDefault();
+  async function handleEmailAuth(e) {
+    e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || cleanEmail === "avyanpg@gmail.com") {
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) ||
+      cleanEmail === "avyanpg@gmail.com"
+    ) {
       setErr("Please enter a valid personal email address.");
+      return;
+    }
+    if (password.length < 6) {
+      setErr("Password must be at least 6 characters.");
       return;
     }
     setErr("");
     setMsg("");
     setBusy(true);
+
     try {
-      const { error } = await supabase.auth.signInWithOtp({
+      const { data: signInData, error: signInErr } =
+        await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+      if (!signInErr && signInData?.user) {
+        setUser(signInData.user);
+        if (onClose) onClose();
+        return;
+      }
+
+      const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
         email: cleanEmail,
+        password,
         options: {
-          emailRedirectTo: window.location.origin + window.location.pathname,
+          emailRedirectTo: window.location.origin + "/",
         },
       });
-      if (error) throw error;
-      setStep("verify");
-      setMsg("Verification link and code sent to " + cleanEmail);
-    } catch (ex) {
-      setErr(ex.message || "Could not send verification email.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
-  async function verifyCode(e) {
-    e.preventDefault();
-    setErr("");
-    setMsg("");
-    setBusy(true);
-    try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: code.trim(),
-        type: "email",
-      });
-      if (error) throw error;
-      if (data?.user) {
-        setUser(data.user);
+      if (signUpErr) {
+        if (
+          (signUpErr.message || "").toLowerCase().includes("already registered")
+        ) {
+          throw new Error("Incorrect password for this email. Please try again.");
+        }
+        throw signUpErr;
+      }
+
+      if (signUpData?.session && signUpData?.user) {
+        setUser(signUpData.user);
         if (onClose) onClose();
+      } else {
+        setMsg(
+          "Account created! Check your email inbox and click the confirmation link to sign in.",
+        );
       }
     } catch (ex) {
-      setErr(ex.message || "Invalid or expired verification code.");
+      setErr(ex.message || "Could not sign in with email.");
     } finally {
       setBusy(false);
     }
@@ -498,86 +510,6 @@ function SignInForm({ onClose }) {
           Logout
         </button>
       </div>
-    );
-  }
-
-  if (step === "verify") {
-    return (
-      <form className="shortform" onSubmit={verifyCode}>
-        <div style={{ textAlign: "center", marginBottom: 6 }}>
-          <h4 style={{ margin: "0 0 6px", fontSize: 18 }}>Check your email</h4>
-          <p style={{ margin: 0, fontSize: 13, opacity: 0.8 }}>
-            Click the <b>Log In</b> link sent to <b>{email}</b> (or enter the
-            6-digit code if shown).
-          </p>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              gap: 14,
-              marginTop: 8,
-              fontSize: 12,
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => sendEmailCode()}
-              style={{
-                background: "none",
-                border: 0,
-                padding: 0,
-                color: "inherit",
-                textDecoration: "underline",
-                cursor: "pointer",
-              }}
-            >
-              Try sending again
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStep("choose");
-                setCode("");
-                setErr("");
-                setMsg("");
-              }}
-              style={{
-                background: "none",
-                border: 0,
-                padding: 0,
-                color: "inherit",
-                textDecoration: "underline",
-                cursor: "pointer",
-              }}
-            >
-              Change email address
-            </button>
-          </div>
-        </div>
-
-        <label>
-          Enter verification code
-          <input
-            type="text"
-            inputMode="numeric"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="6-digit code from email"
-            required
-          />
-        </label>
-
-        {err && (
-          <p role="alert" style={{ fontSize: 13, margin: 0, color: "#ef4444" }}>
-            {err}
-          </p>
-        )}
-        {msg && <p style={{ fontSize: 13, margin: 0 }}>{msg}</p>}
-
-        <button className="btn" style={{ width: "100%", justifyContent: "center" }} disabled={busy}>
-          {busy ? "Verifying…" : "Verify email address"}
-        </button>
-      </form>
     );
   }
 
@@ -625,7 +557,7 @@ function SignInForm({ onClose }) {
         <span style={{ flex: 1, height: 1, background: "currentColor", opacity: 0.25 }} />
       </div>
 
-      <form className="shortform" onSubmit={sendEmailCode}>
+      <form className="shortform" onSubmit={handleEmailAuth}>
         <label>
           Email
           <input
@@ -638,14 +570,28 @@ function SignInForm({ onClose }) {
           />
         </label>
 
+        <label>
+          Password
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Min 6 characters"
+            autoComplete="current-password"
+            minLength={6}
+            required
+          />
+        </label>
+
         {err && (
           <p role="alert" style={{ fontSize: 13, margin: 0, color: "#ef4444" }}>
             {err}
           </p>
         )}
+        {msg && <p style={{ fontSize: 13, margin: 0 }}>{msg}</p>}
 
         <button className="btn" style={{ width: "100%", justifyContent: "center" }} disabled={busy}>
-          {busy ? "Sending code…" : "Continue with email"}
+          {busy ? "Signing in…" : "Continue with email"}
         </button>
       </form>
     </div>
